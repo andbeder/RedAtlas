@@ -1,0 +1,569 @@
+{
+  "project_name": "RedHero",
+  "version": "3.0",
+  "noise_seed": 0,
+  "hydrology_mask_path": null,
+  "biome_zones": {
+    "zones": {}
+  },
+  "spline_sets": [
+    {
+      "id": "0fef92c5-7cbf-4c3b-9ca7-159d49c05f28",
+      "name": "Paths",
+      "spline_ids": [
+        "ecb93f02-1652-4ec0-ad31-ed09e515378c",
+        "527fa80a-b1a6-4203-a106-9025a0a0a8a0",
+        "2d7da66d-af51-4662-827e-709f25cacef1",
+        "e7c0e305-b08c-4cc3-a39e-c412b08dc382",
+        "73114ff4-7ed9-40b2-bbbc-5e26fde80c79",
+        "afcb8368-3e4a-48db-a07f-77ed903b7269",
+        "83caafe1-78a2-407d-b28c-26a87780182b",
+        "39f723d6-829c-4689-aa5e-08b4ec64c4fe"
+      ],
+      "color": [
+        255,
+        255,
+        0
+      ]
+    }
+  ],
+  "intensity_layers": [
+    {
+      "id": "fe12c386-592d-4cb2-876d-600c740b79f8",
+      "name": "Trees",
+      "priority": 0,
+      "alpha_source": {
+        "type": "distance_from_path",
+        "spline_set_id": "0fef92c5-7cbf-4c3b-9ca7-159d49c05f28",
+        "water_mask_path": "",
+        "min_value": 0.0,
+        "max_value": 100.0,
+        "invert": false
+      },
+      "alpha_noise_layers": [
+        {
+          "frequency": 200.0,
+          "strength": 0.9999999999999999,
+          "seed_offset": 925
+        },
+        {
+          "frequency": 50.0,
+          "strength": 0.5,
+          "seed_offset": 8543
+        }
+      ],
+      "source": {
+        "type": "altitude",
+        "spline_set_id": null,
+        "water_mask_path": "C:/Users/andbe/Documents/Gaea/Builds/Terrain 2/Output/W_Rivers_Rivers.png",
+        "min_value": 0.0,
+        "max_value": 65535.0,
+        "invert": false
+      },
+      "noise_layers": [],
+      "blur_amount": 10.0,
+      "enabled": true,
+      "subchannels": [
+        {
+          "name": "Deciduous",
+          "color": [
+            255,
+            0,
+            0
+          ],
+          "species_assignments": [
+            {
+              "species_name": "oak_tree",
+              "density_multiplier": 1.0,
+              "weight": 1.0
+            },
+            {
+              "species_name": "MapleTree",
+              "density_multiplier": 1.0,
+              "weight": 1.0
+            }
+          ]
+        },
+        {
+          "name": "Blend Zone",
+          "color": [
+            0,
+            255,
+            0
+          ],
+          "species_assignments": [
+            {
+              "species_name": "pine_tree",
+              "density_multiplier": 1.0,
+              "weight": 1.0
+            },
+            {
+              "species_name": "oak_tree",
+              "density_multiplier": 1.0,
+              "weight": 1.0
+            }
+          ]
+        },
+        {
+          "name": "Coniferous",
+          "color": [
+            0,
+            0,
+            255
+          ],
+          "species_assignments": [
+            {
+              "species_name": "pine_tree",
+              "density_multiplier": 1.0,
+              "weight": 1.0
+            }
+          ]
+        }
+      ],
+      "subchannel_thresholds": [
+        0.4,
+        0.6
+      ]
+    },
+    {
+      "id": "fa730dfa-e33c-434e-b146-3b0fe1a9206b",
+      "name": "Flowers",
+      "priority": 0,
+      "alpha_source": {
+        "type": "distance_from_path",
+        "spline_set_id": "0fef92c5-7cbf-4c3b-9ca7-159d49c05f28",
+        "water_mask_path": "",
+        "min_value": 0.0,
+        "max_value": 5.0,
+        "invert": false
+      },
+      "alpha_noise_layers": [
+        {
+          "frequency": 100.0,
+          "strength": 0.7999999999999999,
+          "seed_offset": 3433
+        }
+      ],
+      "source": {
+        "type": "altitude",
+        "spline_set_id": null,
+        "water_mask_path": "C:/Users/andbe/Documents/Gaea/Builds/Terrain 2/Output/W_Rivers_Rivers.png",
+        "min_value": 0.0,
+        "max_value": 30000.0,
+        "invert": false
+      },
+      "noise_layers": [],
+      "blur_amount": 1.0,
+      "enabled": true,
+      "subchannels": [
+        {
+          "name": "Wet Flowers",
+          "color": [
+            255,
+            0,
+            0
+          ],
+          "species_assignments": [
+            {
+              "species_name": "Bluebell",
+              "density_multiplier": 1.0,
+              "weight": 1.0
+            },
+            {
+              "species_name": "grass_short",
+              "density_multiplier": 1.0,
+              "weight": 1.0
+            }
+          ]
+        },
+        {
+          "name": "Dry Flowers",
+          "color": [
+            0,
+            255,
+            0
+          ],
+          "species_assignments": [
+            {
+              "species_name": "wildflower",
+              "density_multiplier": 1.0,
+              "weight": 1.0
+            },
+            {
+              "species_name": "grass_short",
+              "density_multiplier": 1.0,
+              "weight": 1.0
+            },
+            {
+              "species_name": "grass_tall",
+              "density_multiplier": 1.0,
+              "weight": 1.0
+            }
+          ]
+        },
+        {
+          "name": "Apline Flowrs",
+          "color": [
+            0,
+            0,
+            255
+          ],
+          "species_assignments": [
+            {
+              "species_name": "apline_flowers",
+              "density_multiplier": 1.0,
+              "weight": 1.0
+            },
+            {
+              "species_name": "grass_tall",
+              "density_multiplier": 1.0,
+              "weight": 1.0
+            }
+          ]
+        }
+      ],
+      "subchannel_thresholds": [
+        0.3,
+        0.6
+      ]
+    }
+  ],
+  "created_at": "2025-12-04T13:56:52.685206",
+  "modified_at": "2025-12-05T12:09:36.080690",
+  "splines": [
+    {
+      "id": "ecb93f02-1652-4ec0-ad31-ed09e515378c",
+      "closed": false,
+      "interpolation_type": "catmull-rom",
+      "visible": true,
+      "points": [
+        {
+          "x": 79.52709359605912,
+          "y": 84.49753694581281
+        },
+        {
+          "x": 264.6761083743842,
+          "y": 85.74014778325123
+        },
+        {
+          "x": 304.43965517241384,
+          "y": 120.5332512315271
+        },
+        {
+          "x": 295.7413793103448,
+          "y": 222.42733990147784
+        },
+        {
+          "x": 294.4987684729064,
+          "y": 334.26231527093597
+        },
+        {
+          "x": 311.8953201970443,
+          "y": 416.27463054187194
+        },
+        {
+          "x": 381.48152709359607,
+          "y": 479.64778325123154
+        },
+        {
+          "x": 381.48152709359607,
+          "y": 552.9618226600985
+        },
+        {
+          "x": 382.7241379310345,
+          "y": 687.1637931034483
+        },
+        {
+          "x": 391.4224137931035,
+          "y": 754.2647783251232
+        },
+        {
+          "x": 417.51724137931035,
+          "y": 857.4014778325123
+        },
+        {
+          "x": 429.9433497536946,
+          "y": 869.8275862068966
+        }
+      ]
+    },
+    {
+      "id": "527fa80a-b1a6-4203-a106-9025a0a0a8a0",
+      "closed": false,
+      "interpolation_type": "catmull-rom",
+      "visible": true,
+      "points": [
+        {
+          "x": 311.4860549286767,
+          "y": 416.0307998012901
+        },
+        {
+          "x": 252.76914342488018,
+          "y": 436.0804769001474
+        },
+        {
+          "x": 135.33532041728714,
+          "y": 471.8834717195355
+        },
+        {
+          "x": 87.35930735930704,
+          "y": 516.9952451919646
+        },
+        {
+          "x": 120.29806259314411,
+          "y": 561.3909587680058
+        },
+        {
+          "x": 148.22439855226685,
+          "y": 612.9472713079248
+        },
+        {
+          "x": 146.79227875949132,
+          "y": 680.2569015683745
+        },
+        {
+          "x": 128.89078134979727,
+          "y": 748.9986516215996
+        },
+        {
+          "x": 111.70534383649097,
+          "y": 791.9622454048654
+        },
+        {
+          "x": 85.92718756653152,
+          "y": 887.9142715208255
+        }
+      ]
+    },
+    {
+      "id": "2d7da66d-af51-4662-827e-709f25cacef1",
+      "closed": false,
+      "interpolation_type": "catmull-rom",
+      "visible": true,
+      "points": [
+        {
+          "x": 382.96315378610325,
+          "y": 476.5378610460561
+        },
+        {
+          "x": 415.0211553473834,
+          "y": 504.2637002341903
+        },
+        {
+          "x": 453.1441842310679,
+          "y": 550.1846213895375
+        },
+        {
+          "x": 486.9350507416064,
+          "y": 598.7048399687723
+        },
+        {
+          "x": 540.6538641686163,
+          "y": 619.499219359873
+        },
+        {
+          "x": 583.975487900076,
+          "y": 647.2250585480072
+        },
+        {
+          "x": 622.0985167837605,
+          "y": 681.8823575331749
+        },
+        {
+          "x": 666.2865729898493,
+          "y": 710.4746291959382
+        },
+        {
+          "x": 692.2795472287252,
+          "y": 760.7277127244314
+        },
+        {
+          "x": 699.2110070257587,
+          "y": 825.7101483216209
+        },
+        {
+          "x": 700.943871975017,
+          "y": 879.4289617486309
+        }
+      ]
+    },
+    {
+      "id": "e7c0e305-b08c-4cc3-a39e-c412b08dc382",
+      "closed": false,
+      "interpolation_type": "catmull-rom",
+      "visible": true,
+      "points": [
+        {
+          "x": 297.18633879781316,
+          "y": 331.84363778298086
+        },
+        {
+          "x": 361.30234192037346,
+          "y": 330.1107728337225
+        },
+        {
+          "x": 432.34980483996725,
+          "y": 316.2478532396554
+        },
+        {
+          "x": 480.8700234192021,
+          "y": 295.4534738485548
+        },
+        {
+          "x": 555.3832162373127,
+          "y": 295.4534738485548
+        },
+        {
+          "x": 647.2250585480072,
+          "y": 295.4534738485548
+        },
+        {
+          "x": 724.3375487900053,
+          "y": 290.2548790007796
+        },
+        {
+          "x": 791.0528493364532,
+          "y": 272.9262295081958
+        },
+        {
+          "x": 869.0317720530805,
+          "y": 259.0633099141287
+        },
+        {
+          "x": 919.2848555815737,
+          "y": 130.83130366900812
+        },
+        {
+          "x": 807.515066354408,
+          "y": 102.2390320062448
+        }
+      ]
+    },
+    {
+      "id": "73114ff4-7ed9-40b2-bbbc-5e26fde80c79",
+      "closed": false,
+      "interpolation_type": "catmull-rom",
+      "visible": true,
+      "points": [
+        {
+          "x": 668.0194379391078,
+          "y": 707.8753317720506
+        },
+        {
+          "x": 709.608196721309,
+          "y": 648.9579234972655
+        },
+        {
+          "x": 829.1758782201376,
+          "y": 632.4957064793108
+        },
+        {
+          "x": 901.0897736143606,
+          "y": 635.0950039031984
+        },
+        {
+          "x": 920.1512880562029,
+          "y": 475.67142857142693
+        }
+      ]
+    },
+    {
+      "id": "afcb8368-3e4a-48db-a07f-77ed903b7269",
+      "closed": false,
+      "interpolation_type": "catmull-rom",
+      "visible": true,
+      "points": [
+        {
+          "x": 304.1177985948467,
+          "y": 118.70124902419943
+        },
+        {
+          "x": 353.5044496487107,
+          "y": 87.50967993754848
+        },
+        {
+          "x": 408.08969555034986,
+          "y": 77.97892271662737
+        },
+        {
+          "x": 491.2672131147524,
+          "y": 78.84535519125656
+        },
+        {
+          "x": 568.3797033567506,
+          "y": 80.57822014051494
+        },
+        {
+          "x": 589.1740827478512,
+          "y": 84.04395003903171
+        }
+      ]
+    },
+    {
+      "id": "83caafe1-78a2-407d-b28c-26a87780182b",
+      "closed": false,
+      "interpolation_type": "catmull-rom",
+      "visible": true,
+      "points": [
+        {
+          "x": 265.7652808531589,
+          "y": 83.92587816415545
+        },
+        {
+          "x": 353.45706380673164,
+          "y": 87.15379655508451
+        }
+      ]
+    },
+    {
+      "id": "39f723d6-829c-4689-aa5e-08b4ec64c4fe",
+      "closed": false,
+      "interpolation_type": "catmull-rom",
+      "visible": true,
+      "points": [
+        {
+          "x": 917.4312409603203,
+          "y": 472.076269620359
+        },
+        {
+          "x": 816.7125012880522,
+          "y": 461.1136857104523
+        },
+        {
+          "x": 728.3266685144291,
+          "y": 447.41045582306884
+        },
+        {
+          "x": 657.0698731000352,
+          "y": 446.0401328343305
+        }
+      ]
+    }
+  ],
+  "rules": {
+    "path_width_px": 3.0,
+    "falloff_curve": "smoothstep",
+    "path_mask": {
+      "enabled": true,
+      "invert": false,
+      "strength": 1.0,
+      "noise_layers": [],
+      "blur_amount": 1.0,
+      "noise_enabled": false,
+      "noise_frequency": 100.0,
+      "noise_scale": 0.0
+    },
+    "custom_masks": {}
+  },
+  "ui_state": {
+    "viewport_zoom": 1.0,
+    "viewport_center_x": 0.0,
+    "viewport_center_y": 0.0
+  },
+  "heightmap": {
+    "file_path": "C:\\Users\\andbe\\Documents\\Gaea\\Builds\\Terrain 2\\Output\\H_Rivers_Out.png",
+    "width": 1009,
+    "height": 1009
+  },
+  "file_path": "C:\\Users\\andbe\\git\\red-atlas\\RedHero.json"
+}

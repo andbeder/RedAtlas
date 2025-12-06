@@ -1,0 +1,87 @@
+{
+  "heightmap": {
+    "file_path": "C:\\Users\\andbe\\Documents\\Gaea\\Builds\\Terrain 2\\005\\H_Rivers_Out.png",
+    "width": 1009,
+    "height": 1009
+  },
+  "rules": {
+    "path_width_px": 8.0,
+    "falloff_curve": "smoothstep",
+    "path_mask": {
+      "enabled": true,
+      "invert": false,
+      "strength": 1.0,
+      "noise_enabled": false,
+      "noise_frequency": 4.0,
+      "noise_scale": 0.3
+    },
+    "custom_masks": {
+      "Flowers": {
+        "name": "Flowers",
+        "band_start_px": 8.0,
+        "band_end_px": 20.0,
+        "priority": 0,
+        "settings": {
+          "enabled": true,
+          "invert": false,
+          "strength": 1.0,
+          "noise_enabled": false,
+          "noise_frequency": 1.4,
+          "noise_scale": 0.3
+        }
+      },
+      "Short Grass": {
+        "name": "Short Grass",
+        "band_start_px": 20.0,
+        "band_end_px": 60.0,
+        "priority": 0,
+        "settings": {
+          "enabled": true,
+          "invert": false,
+          "strength": 1.0,
+          "noise_enabled": false,
+          "noise_frequency": 4.0,
+          "noise_scale": 0.3
+        }
+      },
+      "Long Grass": {
+        "name": "Long Grass",
+        "band_start_px": 60.0,
+        "band_end_px": 100.0,
+        "priority": 0,
+        "settings": {
+          "enabled": true,
+          "invert": false,
+          "strength": 1.0,
+          "noise_enabled": false,
+          "noise_frequency": 4.0,
+          "noise_scale": 0.3
+        }
+      },
+      "Trees": {
+        "name": "Trees",
+        "band_start_px": 100.0,
+        "band_end_px": 999.0,
+        "priority": 0,
+        "settings": {
+          "enabled": true,
+          "invert": false,
+          "strength": 1.0,
+          "noise_enabled": false,
+          "noise_frequency": 4.0,
+          "noise_scale": 0.3
+        }
+      }
+    }
+  },
+  "exports": [
+    "Untitled Project_Mask_Path.png",
+    "Untitled Project_Mask_Flowers.png",
+    "Untitled Project_Mask_Short grass.png",
+    "Untitled Project_Mask_Long grass.png",
+    "Untitled Project_Mask_Trees.png",
+    "Untitled Project_Mask__composite.png",
+    "Untitled Project_Splines.json"
+  ],
+  "generated_at": "2025-11-26T10:47:54.589049"
+}

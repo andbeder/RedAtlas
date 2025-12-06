@@ -1,0 +1,43 @@
+{
+  "heightmap": {
+    "file_path": "C:\\Users\\andbe\\Documents\\Gaea\\Builds\\Terrain 2\\Output\\H_Rivers_Out.png",
+    "width": 1009,
+    "height": 1009
+  },
+  "rules": {
+    "path_width_px": 3.0,
+    "falloff_curve": "smoothstep",
+    "path_mask": {
+      "enabled": true,
+      "invert": false,
+      "strength": 1.0,
+      "noise_layers": [],
+      "blur_amount": 1.0,
+      "noise_enabled": false,
+      "noise_frequency": 100.0,
+      "noise_scale": 0.0
+    },
+    "custom_masks": {}
+  },
+  "exports": [
+    "Untitled Project_Mask_Path.png",
+    "Untitled Project_Mask_Path_blended.png",
+    "Untitled Project_Mask__composite.png",
+    "Untitled Project_Mask_Trees_alpha.png",
+    "Untitled Project_Mask_Trees.png",
+    "Untitled Project_Mask_Trees_subchannel_0.png",
+    "Untitled Project_Mask_Trees_subchannel_1.png",
+    "Untitled Project_Mask_Trees_subchannel_2.png",
+    "Untitled Project_Mask_Trees_rgba.png",
+    "Untitled Project_Mask_Flowers_alpha.png",
+    "Untitled Project_Mask_Flowers.png",
+    "Untitled Project_Mask_Flowers_subchannel_0.png",
+    "Untitled Project_Mask_Flowers_subchannel_1.png",
+    "Untitled Project_Mask_Flowers_rgba.png",
+    "Untitled Project_Mask_New layer_alpha.png",
+    "Untitled Project_Mask_New layer.png",
+    "Untitled Project_Splines.json",
+    "Untitled Project_foliage_manifest.json"
+  ],
+  "generated_at": "2025-12-05T11:05:12.416089"
+}

@@ -1,0 +1,31 @@
+
+Please generate a Phase 3 plan for this
+ I envision a few different editors:
+   1. Path editor where I can overlay splines against a heightmap
+     - Current spline-editing capability.
+     - Splines are assigned to a spline-set for the next steps.
+   2. Intensity field editor
+     - I create an intensity field layer and use 1 of 4 methods to derive it
+       * Distance from Path (I choose a spline set, same as legacy approach)
+       * Distance from Water (I import a mask where water is defined per pixel)
+       * Altitude
+       * Slope
+     - I add Perlin Noise to modulate the layer
+     - I render the layer, it is cookie-cut by superior layers and a white line demarks the outline where intensity > 0 and there is no superior overlap
+     - I go to Edit the layer...
+   3. Subchannel editor
+     - I edit the layer's subchannel
+     - I choose a baseline intensity, by distance from path (spline set), water, altitude or slope.
+     - I add layers of perlin noise to modulate that intensity
+     - I split the layer into two or three sub-masks based on intensity thresholds like 0.3 and 0.6
+     - Can am able to visualize the sub-masks drawn in primary colors
+     - I can apply a gaussian blur to blend between the primary colors.
+   4. Folliage assigner
+     - I have a pallette of folliage on the left and I can create/edit their properties.
+     - I can drag the folliage to a layer and sub-channel to assign foliage propensities.
+   5. UE Export
+     - I can export my masks as png files
+     - I can export my primary-color folliage propensities
+   6. UE Integration
+     - I can maintain a mapping between foliage types and static meshes
+     - My foliage is applied according to the current system's rules, adding in sub-channel support
