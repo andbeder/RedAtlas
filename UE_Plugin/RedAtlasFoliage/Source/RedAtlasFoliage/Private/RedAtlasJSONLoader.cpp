@@ -13,10 +13,8 @@ FRedAtlasFoliageType FRedAtlasJSONSpecies::ToFoliageType(UStaticMesh* Mesh, floa
 	// Mesh
 	FoliageType.Mesh = Mesh;
 
-	// Density
-	FoliageType.BaseDensity = BaseDensity;
-	FoliageType.DensityStdDev = DensityStdDev;
-	FoliageType.DensityMultiplier = DensityMultiplier;
+	// Density - NEW SYSTEM: MinimumDistance controls density
+	// BaseDensity and DensityStdDev are deprecated (replaced by MinimumDistance in FRedAtlasFoliageType)
 	FoliageType.MinimumDistance = MinimumDistance;
 
 	// Transform
@@ -212,8 +210,8 @@ int32 URedAtlasJSONLoader::CreateFoliageTypesFromJSON(
 		OutFoliageTypes.Add(FoliageType);
 		SuccessCount++;
 
-		UE_LOG(LogTemp, Verbose, TEXT("[Red Atlas JSON] Created foliage type for '%s' (density=%.2f, min_dist=%.0f)"),
-			*SpeciesName, FoliageType.BaseDensity * FoliageType.DensityMultiplier, FoliageType.MinimumDistance);
+		UE_LOG(LogTemp, Verbose, TEXT("[Red Atlas JSON] Created foliage type for '%s' (min_dist=%.0fcm)"),
+			*SpeciesName, FoliageType.MinimumDistance);
 	}
 
 	return SuccessCount;

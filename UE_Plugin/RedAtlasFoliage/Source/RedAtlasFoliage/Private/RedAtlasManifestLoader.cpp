@@ -139,9 +139,9 @@ int32 URedAtlasManifestLoader::ConfigureComponentFromManifest(
 	Component->bAutoReloadJSONOnRegenerate = true;
 
 	int32 LayerCount = 0;
-	int32 GlobalPriority = 0;
 
 	// Create mask layers from manifest
+	// Note: Array order determines priority (later layers override earlier layers)
 	for (const FRedAtlasManifestLayer& ManifestLayer : Manifest.Layers)
 	{
 		// Look up texture from manual assignments map
@@ -166,7 +166,6 @@ int32 URedAtlasManifestLoader::ConfigureComponentFromManifest(
 				Component,
 				ManifestLayer,
 				SubLayer,
-				GlobalPriority++,
 				MaskTexture
 			);
 
@@ -175,8 +174,8 @@ int32 URedAtlasManifestLoader::ConfigureComponentFromManifest(
 				Component->MaskLayers.Add(NewLayer);
 				LayerCount++;
 
-				UE_LOG(LogTemp, Log, TEXT("[Red Atlas Manifest] Created layer '%s' (priority=%d, channel=%s, species=%d, texture=%s)"),
-					*NewLayer->LayerName, NewLayer->Priority, *SubLayer.Channel, NewLayer->SpeciesAssignments.Num(),
+				UE_LOG(LogTemp, Log, TEXT("[Red Atlas Manifest] Created layer '%s' (array_index=%d, channel=%s, species=%d, texture=%s)"),
+					*NewLayer->LayerName, LayerCount - 1, *SubLayer.Channel, NewLayer->SpeciesAssignments.Num(),
 					MaskTexture ? TEXT("assigned") : TEXT("MISSING"));
 			}
 		}
@@ -191,7 +190,6 @@ URedAtlasMaskLayer* URedAtlasManifestLoader::CreateMaskLayerFromManifest(
 	URedAtlasFoliageComponent* Component,
 	const FRedAtlasManifestLayer& ManifestLayer,
 	const FRedAtlasManifestSubLayer& SubLayer,
-	int32 Priority,
 	UTexture2D* MaskTexture)
 {
 	URedAtlasMaskLayer* NewLayer = NewObject<URedAtlasMaskLayer>(Component, URedAtlasMaskLayer::StaticClass(), NAME_None, RF_Transactional);
@@ -202,9 +200,6 @@ URedAtlasMaskLayer* URedAtlasManifestLoader::CreateMaskLayerFromManifest(
 
 	// Set layer name (Layer_SubLayer format)
 	NewLayer->LayerName = FString::Printf(TEXT("%s_%s"), *ManifestLayer.Name, *SubLayer.Name);
-
-	// Set priority
-	NewLayer->Priority = Priority;
 
 	// Set mask texture
 	NewLayer->MaskTexture = MaskTexture;
@@ -245,8 +240,9 @@ URedAtlasMaskLayer* URedAtlasManifestLoader::CreateMaskLayerFromManifest(
 	{
 		FRedAtlasSpeciesAssignment Assignment;
 		Assignment.SpeciesName = ManifestSpecies.Name;
-		Assignment.Weight = ManifestSpecies.Weight;
-		Assignment.DensityMultiplier = ManifestSpecies.DensityMultiplier;
+		// DEPRECATED: Weight removed from FRedAtlasSpeciesAssignment (channel intensity now controls probability)
+		// DEPRECATED: DensityMultiplier removed from FRedAtlasSpeciesAssignment (MinimumDistance now controls density)
+		Assignment.ChannelIndex = 0; // Default to R channel, can be adjusted manually
 
 		NewLayer->SpeciesAssignments.Add(Assignment);
 	}

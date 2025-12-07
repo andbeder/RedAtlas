@@ -225,6 +225,97 @@ class MaskGenerator:
 
         return final_masks
 
+    @staticmethod
+    def _apply_alpha_suppression_to_preview(all_masks: Dict[str, np.ndarray], rules: RuleParameters) -> Dict[str, np.ndarray]:
+        """Apply alpha suppression to preview masks to match export behavior.
+
+        Higher-priority layers suppress lower-priority layers by subtracting their alpha.
+        This is applied to all mask variants (grayscale, _blended, RGB, sub-layers).
+
+        Args:
+            all_masks: Dictionary of all generated masks
+            rules: Rule parameters with layer priorities
+
+        Returns:
+            Dictionary with alpha suppression applied to relevant masks
+        """
+        # Build list of all layers with their priorities
+        all_layers = []
+        if "path" in all_masks:
+            all_layers.append(("path", -1, rules.path_mask))
+
+        for name, layer in rules.custom_masks.items():
+            if name in all_masks:
+                all_layers.append((name, layer.priority, layer.settings))
+
+        # Sort by priority (lowest to highest)
+        all_layers.sort(key=lambda x: x[1])
+
+        # Apply alpha suppression to each layer variant
+        for i, (name, priority, settings) in enumerate(all_layers):
+            if not settings.enabled:
+                continue
+
+            # Collect all superior (higher-priority) masks
+            superior_masks = []
+            for j in range(i + 1, len(all_layers)):
+                superior_name, _, superior_settings = all_layers[j]
+                if superior_name in all_masks and superior_settings.enabled:
+                    superior_masks.append(all_masks[superior_name])
+
+            if not superior_masks:
+                # No suppression needed (highest priority layer)
+                continue
+
+            # Apply suppression to all variants of this layer
+            mask_keys_to_suppress = [name, f"{name}_blended"]
+
+            # Also suppress RGB and sub-layer masks if they exist
+            if f"{name}_RGB" in all_masks:
+                mask_keys_to_suppress.append(f"{name}_RGB")
+
+            if name in rules.custom_masks:
+                layer_obj = rules.custom_masks[name]
+                for sub_layer in layer_obj.sub_layers:
+                    sub_key = f"{name}_{sub_layer.name}"
+                    if sub_key in all_masks:
+                        mask_keys_to_suppress.append(sub_key)
+
+            # Suppress each variant
+            for mask_key in mask_keys_to_suppress:
+                if mask_key not in all_masks:
+                    continue
+
+                mask = all_masks[mask_key].copy()
+
+                # Subtract all superior masks
+                for superior_mask in superior_masks:
+                    if mask.ndim == 2:
+                        # Grayscale: direct subtraction
+                        mask = mask - superior_mask
+                    elif mask.ndim == 3 and mask.shape[2] == 4:
+                        # RGBA: suppress alpha channel
+                        if superior_mask.ndim == 2:
+                            mask[:, :, 3] = mask[:, :, 3] - superior_mask
+                        elif superior_mask.ndim == 3 and superior_mask.shape[2] == 4:
+                            mask[:, :, 3] = mask[:, :, 3] - superior_mask[:, :, 3]
+                        else:
+                            mask[:, :, 3] = mask[:, :, 3] - np.max(superior_mask[:, :, :3], axis=2)
+                    elif mask.ndim == 3 and mask.shape[2] == 3:
+                        # RGB: suppress all channels
+                        if superior_mask.ndim == 2:
+                            for c in range(3):
+                                mask[:, :, c] = mask[:, :, c] - superior_mask
+                        elif superior_mask.ndim == 3:
+                            superior_intensity = np.max(superior_mask[:, :, :3], axis=2)
+                            for c in range(3):
+                                mask[:, :, c] = mask[:, :, c] - superior_intensity
+
+                # Clamp and store
+                all_masks[mask_key] = np.clip(mask, 0.0, 1.0).astype(np.float32)
+
+        return all_masks
+
     def generate_all_masks(
         self,
         distance_field: np.ndarray,
@@ -408,6 +499,10 @@ class MaskGenerator:
                             biome_zones,
                             zone_lookup
                         )
+
+        # Step 6: Apply alpha suppression to preview masks (NEW: December 2025)
+        # This ensures preview matches exported output
+        all_masks = self._apply_alpha_suppression_to_preview(all_masks, rules)
 
         return all_masks
 

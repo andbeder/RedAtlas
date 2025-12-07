@@ -50,6 +50,63 @@ float URedAtlasMaskProcessor::SampleMaskIntensityUV(UTexture2D* Mask, const FVec
 	return SamplePixelBilinear(*PixelData, UV.X, UV.Y, Size.X, Size.Y);
 }
 
+FLinearColor URedAtlasMaskProcessor::SampleMaskRGBA(
+	UTexture2D* Mask,
+	const FVector2D& WorldPos,
+	const FVector& WorldOrigin,
+	const FVector& WorldSize) const
+{
+	if (!Mask)
+	{
+		return FLinearColor::Black;
+	}
+
+	// Convert world position to UV
+	FVector WorldPos3D(WorldPos.X, WorldPos.Y, 0.0f);
+	FVector2D UV = WorldToMaskUV(WorldPos3D, WorldOrigin, WorldSize);
+
+	// Sample each channel individually
+	FLinearColor Result;
+	Result.R = SampleMaskIntensityUV(Mask, UV, 0); // Red channel
+	Result.G = SampleMaskIntensityUV(Mask, UV, 1); // Green channel
+	Result.B = SampleMaskIntensityUV(Mask, UV, 2); // Blue channel
+	Result.A = SampleMaskIntensityUV(Mask, UV, 3); // Alpha channel
+
+	return Result;
+}
+
+float URedAtlasMaskProcessor::GetChannelValue(const FLinearColor& ChannelIntensities, int32 ChannelIndex)
+{
+	switch (ChannelIndex)
+	{
+	case 0: return ChannelIntensities.R;
+	case 1: return ChannelIntensities.G;
+	case 2: return ChannelIntensities.B;
+	case 3: return ChannelIntensities.A;
+	default: return 0.0f;
+	}
+}
+
+float URedAtlasMaskProcessor::SampleMaskAtPosition(
+	URedAtlasMaskLayer* Layer,
+	const FVector2D& WorldPos,
+	const FVector& WorldOrigin,
+	const FVector& WorldSize) const
+{
+	if (!Layer || !Layer->MaskTexture)
+	{
+		return 0.0f;
+	}
+
+	return SampleMaskIntensity(
+		Layer->MaskTexture,
+		WorldPos,
+		WorldOrigin,
+		WorldSize,
+		Layer->ChannelIndex
+	);
+}
+
 URedAtlasMaskLayer* URedAtlasMaskProcessor::GetWinningLayer(
 	const TArray<URedAtlasMaskLayer*>& Layers,
 	const FVector2D& WorldPos,
@@ -67,68 +124,103 @@ URedAtlasMaskLayer* URedAtlasMaskProcessor::GetWinningLayerWithIntensity(
 	const FVector& WorldSize,
 	float& OutIntensity) const
 {
-	// NEW: Additive probability system instead of priority-based override
-	// Each layer contributes its intensity to a cumulative probability distribution
-	// A random value determines which layer "wins" based on their relative intensities
+	// Two-level priority system:
+	// 1. TEXTURE PRIORITY: Layers grouped by MaskTexture pointer - later textures override earlier textures
+	// 2. SUBCHANNEL SELECTION: Within a texture group, probabilistic selection based on channel intensities
+	//
+	// Example: Trees texture (RGB), Flowers texture (RGB)
+	//   - Trees_R, Trees_G, Trees_B (same texture) = probabilistic selection among tree species
+	//   - Flowers_R, Flowers_G, Flowers_B (same texture) = probabilistic selection among flower species
+	//   - If both Trees and Flowers active: Trees wins (higher texture priority)
+	//   - Within Trees: Oak(R=255), Pine(G=128), Birch(B=64) → Oak most likely, Pine medium, Birch unlikely
 
-	TArray<URedAtlasMaskLayer*> ActiveLayers;
-	TArray<float> Intensities;
-	float TotalIntensity = 0.0f;
+	// Build texture groups by iterating through layers and grouping by MaskTexture pointer
+	TMap<UTexture2D*, TArray<int32>> TextureGroups; // Texture -> array of layer indices
+	TArray<UTexture2D*> TextureOrder; // Preserve array order of first occurrence
 
-	// Sample all layers and collect active ones
-	for (URedAtlasMaskLayer* Layer : Layers)
+	for (int32 i = 0; i < Layers.Num(); ++i)
 	{
+		URedAtlasMaskLayer* Layer = Layers[i];
 		if (!Layer || !Layer->bEnabled || !Layer->IsMaskTextureValid())
 		{
 			continue;
 		}
 
-		// Sample intensity at this position using layer's channel index
-		float Intensity = SampleMaskIntensity(Layer->MaskTexture, WorldPos, WorldOrigin, WorldSize, Layer->ChannelIndex);
-
-		// Check if mask is active at this position (above threshold)
-		if (Intensity > Layer->IntensityThreshold)
+		UTexture2D* Texture = Layer->MaskTexture;
+		if (!TextureGroups.Contains(Texture))
 		{
-			ActiveLayers.Add(Layer);
-			Intensities.Add(Intensity);
-			TotalIntensity += Intensity;
+			TextureOrder.Add(Texture); // Track order of first occurrence
 		}
+		TextureGroups.FindOrAdd(Texture).Add(i);
 	}
 
-	// If no active layers, return nullptr
-	if (ActiveLayers.Num() == 0 || TotalIntensity <= 0.0f)
+	// Iterate through texture groups in REVERSE order (later textures have higher priority)
+	for (int32 TexIdx = TextureOrder.Num() - 1; TexIdx >= 0; --TexIdx)
 	{
-		OutIntensity = 0.0f;
-		return nullptr;
-	}
+		UTexture2D* Texture = TextureOrder[TexIdx];
+		const TArray<int32>& LayerIndices = TextureGroups[Texture];
 
-	// If only one active layer, return it
-	if (ActiveLayers.Num() == 1)
-	{
-		OutIntensity = Intensities[0];
-		return ActiveLayers[0];
-	}
+		// Sample all subchannels (RGBA) for this texture and collect active ones
+		TArray<URedAtlasMaskLayer*> ActiveSubchannels;
+		TArray<float> Intensities;
+		float TotalIntensity = 0.0f;
 
-	// Multiple active layers: use random selection weighted by intensity
-	// Generate a random value between 0 and TotalIntensity
-	// Note: Caller should provide a deterministic seed for consistent results
-	float RandomValue = FMath::FRand() * TotalIntensity;
-
-	// Find which layer this random value falls into
-	float AccumulatedIntensity = 0.0f;
-	for (int32 i = 0; i < ActiveLayers.Num(); ++i)
-	{
-		AccumulatedIntensity += Intensities[i];
-		if (RandomValue <= AccumulatedIntensity)
+		for (int32 LayerIndex : LayerIndices)
 		{
-			OutIntensity = Intensities[i];
-			return ActiveLayers[i];
+			URedAtlasMaskLayer* Layer = Layers[LayerIndex];
+			if (!Layer)
+			{
+				continue;
+			}
+
+			// Sample this subchannel's intensity
+			float Intensity = SampleMaskIntensity(Layer->MaskTexture, WorldPos, WorldOrigin, WorldSize, Layer->ChannelIndex);
+
+			if (Intensity > Layer->IntensityThreshold)
+			{
+				ActiveSubchannels.Add(Layer);
+				Intensities.Add(Intensity);
+				TotalIntensity += Intensity;
+			}
 		}
+
+		// If this texture group has no active subchannels, try the next texture
+		if (ActiveSubchannels.Num() == 0 || TotalIntensity <= 0.0f)
+		{
+			continue;
+		}
+
+		// Found active texture group - use probabilistic selection among subchannels
+		// If only one subchannel active, return it immediately
+		if (ActiveSubchannels.Num() == 1)
+		{
+			OutIntensity = Intensities[0];
+			return ActiveSubchannels[0];
+		}
+
+		// Multiple active subchannels: weighted random selection based on channel intensities
+		// Use FMath::FRand() for random value (caller should seed RNG for determinism)
+		float RandomValue = FMath::FRand() * TotalIntensity;
+
+		float AccumulatedIntensity = 0.0f;
+		for (int32 i = 0; i < ActiveSubchannels.Num(); ++i)
+		{
+			AccumulatedIntensity += Intensities[i];
+			if (RandomValue <= AccumulatedIntensity)
+			{
+				OutIntensity = Intensities[i];
+				return ActiveSubchannels[i];
+			}
+		}
+
+		// Fallback (should rarely reach here due to floating point)
+		OutIntensity = Intensities.Last();
+		return ActiveSubchannels.Last();
 	}
 
-	// Fallback (should not reach here, but just in case)
-	OutIntensity = Intensities.Last();
-	return ActiveLayers.Last();
+	// No active layers found
+	OutIntensity = 0.0f;
+	return nullptr;
 }
 
 FVector2D URedAtlasMaskProcessor::WorldToMaskUV(

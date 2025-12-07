@@ -18,20 +18,20 @@ struct REDATLASFOLIAGE_API FRedAtlasFoliageType
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Foliage")
 	TObjectPtr<UStaticMesh> Mesh;
 
-	/** Base density in instances per 1 square meter (100cm x 100cm area) - mean of Gaussian distribution (e.g., 0.5 = 0.5 instances per m², 2.0 = 2 instances per m²) */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Foliage|Density", meta = (ClampMin = "0.0", ClampMax = "2.0", UIMin = "0.0", UIMax = "2.0"))
-	float BaseDensity = 1.0f;
+	/** DEPRECATED: Use MinimumDistance to control density (closer spacing = higher density) */
+	UPROPERTY(meta = (DeprecatedProperty, DeprecationMessage = "Use MinimumDistance to control density instead"))
+	float BaseDensity_DEPRECATED = 1.0f;
 
-	/** Standard deviation for Gaussian density distribution (0 = no variation, higher = more variation) */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Foliage|Density", meta = (ClampMin = "0.0", ClampMax = "1.0", UIMin = "0.0", UIMax = "1.0"))
-	float DensityStdDev = 0.0f;
+	/** DEPRECATED: Use MinimumDistance to control density (closer spacing = higher density) */
+	UPROPERTY(meta = (DeprecatedProperty, DeprecationMessage = "Use MinimumDistance to control density instead"))
+	float DensityStdDev_DEPRECATED = 0.0f;
 
-	/** Multiplier applied to base density, modulated by mask intensity (0-1) */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Foliage|Density", meta = (ClampMin = "0.0", ClampMax = "2.0", UIMin = "0.0", UIMax = "2.0"))
-	float DensityMultiplier = 1.0f;
+	/** DEPRECATED: Use MinimumDistance to control density (closer spacing = higher density) */
+	UPROPERTY(meta = (DeprecatedProperty, DeprecationMessage = "Use MinimumDistance to control density instead"))
+	float DensityMultiplier_DEPRECATED = 1.0f;
 
-	/** Minimum distance between instances in cm (0 = disabled, use Poisson sampling to prevent overlaps) */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Foliage|Density", meta = (ClampMin = "0.0", ClampMax = "2000.0", UIMin = "0.0", UIMax = "2000.0"))
+	/** Minimum distance between instances in cm (PRIMARY DENSITY CONTROL - smaller = denser, larger = sparser) */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Foliage|Density", meta = (ClampMin = "1.0", ClampMax = "5000.0", UIMin = "10.0", UIMax = "1000.0"))
 	float MinimumDistance = 200.0f;
 
 	/** Random scale variation (uniform scale) */

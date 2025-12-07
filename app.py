@@ -16,8 +16,10 @@ from PySide6.QtCore import QTimer
 from gui import MainWindow, SplineToolsPanel, RuleParametersPanel
 from gui.enhanced_viewport import EnhancedMapViewport
 from gui.species_library_panel import SpeciesLibraryPanel
+from gui.species_group_panel import SpeciesGroupPanel
 from gui.spline_set_panel import SplineSetPanel
 from gui.intensity_layer_panel import IntensityLayerPanel
+from models.species_group import get_global_group_library
 from core import (
     HeightmapLoader,
     HeightmapLoadError,
@@ -65,10 +67,15 @@ class RedAtlasApp:
         self.viewport = EnhancedMapViewport()
         self.window.center_panel.layout().addWidget(self.viewport)
 
-        # Left panel: Tabbed interface with Species Library, Spline Tools, and Spline Sets
+        # Left panel: Tabbed interface with Species Library, Species Groups, Spline Tools, and Spline Sets
         # Species library panel (Phase 2.4.2, Phase 3.7 - moved to left sidebar)
         self.species_library = SpeciesLibraryPanel()
         self.window.left_panel.addTab(self.species_library, "Species")
+
+        # Species group panel (NEW - reusable foliage mixes)
+        # Uses global singleton library (shared across all projects)
+        self.species_group_panel = SpeciesGroupPanel(get_global_group_library())
+        self.window.left_panel.addTab(self.species_group_panel, "Groups")
 
         # Spline tools panel
         self.spline_tools = SplineToolsPanel()
@@ -87,6 +94,7 @@ class RedAtlasApp:
 
         # Intensity layer panel (Phase 3.3 - Subchannel Editor)
         self.intensity_layer_panel = IntensityLayerPanel()
+        self.intensity_layer_panel.species_groups = get_global_group_library()
         self.window.right_panel.addTab(self.intensity_layer_panel, "Intensity Layers")
 
         # Connect signals
@@ -140,6 +148,9 @@ class RedAtlasApp:
         self.intensity_layer_panel.layer_deleted.connect(self._on_intensity_layer_deleted)
         self.intensity_layer_panel.regenerate_requested.connect(self._regenerate_masks)
         self.intensity_layer_panel.regenerate_and_preview.connect(self._on_regenerate_and_preview_layer)
+
+        # Species group panel (global, no project modification needed)
+        # Groups are saved automatically when changed
 
     def _on_mouse_moved(self, x: float, y: float):
         """Handle mouse movement."""
@@ -479,6 +490,7 @@ class RedAtlasApp:
     def new_project(self):
         """Create new project."""
         self.project = Project.create_new("Untitled Project")
+
         self.window.action_save.setEnabled(True)
         self.window.action_save_as.setEnabled(True)
         self.window.action_import_heightmap.setEnabled(True)

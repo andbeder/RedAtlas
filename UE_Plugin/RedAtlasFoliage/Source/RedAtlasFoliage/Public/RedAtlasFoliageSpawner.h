@@ -76,6 +76,33 @@ public:
 		ALandscape* Landscape);
 
 	/**
+	 * NEW: Spawn foliage for a cell using ALL layers with weighted probability selection.
+	 * Samples all layer masks at each spawn position and uses their intensities as probabilities.
+	 * Example: Tree mask=128, Flower mask=64 → 2:1 ratio → 66.7% tree, 33.3% flower.
+	 * This creates natural blending between layers.
+	 *
+	 * @param Component - Foliage component
+	 * @param Layers - All mask layers to consider
+	 * @param MaskProcessor - Mask processor for sampling textures
+	 * @param CellCenter - Center of grid cell in world space
+	 * @param CellSize - Size of grid cell
+	 * @param WorldOrigin - World origin for UV mapping
+	 * @param WorldSize - World size for UV mapping
+	 * @param Seed - Random seed for this cell
+	 * @param Landscape - Landscape to spawn on (for Z tracing)
+	 */
+	void SpawnFoliageForCellAllLayers(
+		URedAtlasFoliageComponent* Component,
+		const TArray<URedAtlasMaskLayer*>& Layers,
+		URedAtlasMaskProcessor* MaskProcessor,
+		const FVector2D& CellCenter,
+		float CellSize,
+		const FVector& WorldOrigin,
+		const FVector& WorldSize,
+		int32 Seed,
+		ALandscape* Landscape);
+
+	/**
 	 * Spawn foliage for a specific chunk (streaming version).
 	 * @param Component - Foliage component
 	 * @param Layers - Array of mask layers

@@ -29,103 +29,6 @@
   ],
   "intensity_layers": [
     {
-      "id": "fe12c386-592d-4cb2-876d-600c740b79f8",
-      "name": "Trees",
-      "priority": 0,
-      "alpha_source": {
-        "type": "distance_from_path",
-        "spline_set_id": "0fef92c5-7cbf-4c3b-9ca7-159d49c05f28",
-        "water_mask_path": "",
-        "min_value": 0.0,
-        "max_value": 100.0,
-        "invert": false
-      },
-      "alpha_noise_layers": [
-        {
-          "frequency": 200.0,
-          "strength": 0.9999999999999999,
-          "seed_offset": 925
-        },
-        {
-          "frequency": 50.0,
-          "strength": 0.5,
-          "seed_offset": 8543
-        }
-      ],
-      "source": {
-        "type": "altitude",
-        "spline_set_id": null,
-        "water_mask_path": "C:/Users/andbe/Documents/Gaea/Builds/Terrain 2/Output/W_Rivers_Rivers.png",
-        "min_value": 0.0,
-        "max_value": 65535.0,
-        "invert": false
-      },
-      "noise_layers": [],
-      "blur_amount": 10.0,
-      "enabled": true,
-      "subchannels": [
-        {
-          "name": "Deciduous",
-          "color": [
-            255,
-            0,
-            0
-          ],
-          "species_assignments": [
-            {
-              "species_name": "oak_tree",
-              "density_multiplier": 1.0,
-              "weight": 1.0
-            },
-            {
-              "species_name": "MapleTree",
-              "density_multiplier": 1.0,
-              "weight": 1.0
-            }
-          ]
-        },
-        {
-          "name": "Blend Zone",
-          "color": [
-            0,
-            255,
-            0
-          ],
-          "species_assignments": [
-            {
-              "species_name": "pine_tree",
-              "density_multiplier": 1.0,
-              "weight": 1.0
-            },
-            {
-              "species_name": "oak_tree",
-              "density_multiplier": 1.0,
-              "weight": 1.0
-            }
-          ]
-        },
-        {
-          "name": "Coniferous",
-          "color": [
-            0,
-            0,
-            255
-          ],
-          "species_assignments": [
-            {
-              "species_name": "pine_tree",
-              "density_multiplier": 1.0,
-              "weight": 1.0
-            }
-          ]
-        }
-      ],
-      "subchannel_thresholds": [
-        0.4,
-        0.6
-      ]
-    },
-    {
       "id": "fa730dfa-e33c-434e-b146-3b0fe1a9206b",
       "name": "Flowers",
       "priority": 0,
@@ -165,12 +68,22 @@
           ],
           "species_assignments": [
             {
+              "species_name": "grass_short",
+              "density_multiplier": 1.0,
+              "weight": 1.0
+            },
+            {
               "species_name": "Bluebell",
               "density_multiplier": 1.0,
               "weight": 1.0
             },
             {
-              "species_name": "grass_short",
+              "species_name": "Clover",
+              "density_multiplier": 1.0,
+              "weight": 1.0
+            },
+            {
+              "species_name": "short_grass_2",
               "density_multiplier": 1.0,
               "weight": 1.0
             }
@@ -185,17 +98,22 @@
           ],
           "species_assignments": [
             {
-              "species_name": "wildflower",
+              "species_name": "grass_short_3",
               "density_multiplier": 1.0,
               "weight": 1.0
             },
             {
-              "species_name": "grass_short",
+              "species_name": "grass_short_4",
               "density_multiplier": 1.0,
               "weight": 1.0
             },
             {
-              "species_name": "grass_tall",
+              "species_name": "Primrose",
+              "density_multiplier": 1.0,
+              "weight": 1.0
+            },
+            {
+              "species_name": "Foalfoot",
               "density_multiplier": 1.0,
               "weight": 1.0
             }
@@ -213,11 +131,6 @@
               "species_name": "apline_flowers",
               "density_multiplier": 1.0,
               "weight": 1.0
-            },
-            {
-              "species_name": "grass_tall",
-              "density_multiplier": 1.0,
-              "weight": 1.0
             }
           ]
         }
@@ -226,10 +139,94 @@
         0.3,
         0.6
       ]
+    },
+    {
+      "id": "efedab57-a994-42d0-9491-5235e83abcb3",
+      "name": "Trees",
+      "priority": 1,
+      "alpha_source": {
+        "type": "distance_from_path",
+        "spline_set_id": "0fef92c5-7cbf-4c3b-9ca7-159d49c05f28",
+        "water_mask_path": "",
+        "min_value": 0.0,
+        "max_value": 100.0,
+        "invert": false
+      },
+      "alpha_noise_layers": [
+        {
+          "frequency": 300.0,
+          "strength": 0.8,
+          "seed_offset": 7092
+        },
+        {
+          "frequency": 100.0,
+          "strength": 0.5,
+          "seed_offset": 1866
+        }
+      ],
+      "source": {
+        "type": "altitude",
+        "spline_set_id": null,
+        "water_mask_path": null,
+        "min_value": 0.0,
+        "max_value": 65535.0,
+        "invert": false
+      },
+      "noise_layers": [],
+      "blur_amount": 1.0,
+      "enabled": true,
+      "subchannels": [
+        {
+          "name": "Deciduous",
+          "color": [
+            255,
+            0,
+            0
+          ],
+          "species_assignments": [
+            {
+              "species_name": "MapleTree",
+              "density_multiplier": 1.0,
+              "weight": 1.0
+            }
+          ]
+        },
+        {
+          "name": "Blend Zone",
+          "color": [
+            0,
+            255,
+            0
+          ],
+          "species_assignments": [
+            {
+              "species_name": "oak_tree",
+              "density_multiplier": 1.0,
+              "weight": 1.0
+            }
+          ]
+        },
+        {
+          "name": "Coniferous",
+          "color": [
+            0,
+            0,
+            255
+          ],
+          "species_assignments": [
+            {
+              "species_name": "pine_tree",
+              "density_multiplier": 1.0,
+              "weight": 1.0
+            }
+          ]
+        }
+      ],
+      "subchannel_thresholds": []
     }
   ],
   "created_at": "2025-12-04T13:56:52.685206",
-  "modified_at": "2025-12-05T12:09:36.080690",
+  "modified_at": "2025-12-07T04:53:06.560131",
   "splines": [
     {
       "id": "ecb93f02-1652-4ec0-ad31-ed09e515378c",

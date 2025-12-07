@@ -105,6 +105,17 @@ The application follows a four-layer architecture:
 - Creates splines JSON (for UE import)
 - Creates metadata JSON with generation parameters
 - File naming: `<ProjectName>_Mask_<MaskName>.png`
+- **Alpha Suppression (NEW - December 2025)**:
+  - Higher-priority layers suppress lower-priority layers in both preview and export
+  - For each layer, alpha values from all higher-priority layers are subtracted
+  - Example: If Trees (priority 1) and Flowers (priority 0), Flowers mask = Flowers_alpha - Trees_alpha
+  - Ensures that higher-priority foliage (trees) masks out lower-priority foliage (flowers)
+  - Works for BOTH systems:
+    - **Legacy custom_masks** (distance-based, Phase 1-2)
+    - **IntensityLayers** (unified intensity fields, Phase 3+)
+  - Applied to all mask variants: grayscale, _blended, RGB, and sub-layer masks
+  - Particularly useful for preventing overlap between different foliage types
+  - Preview now matches exported output exactly
 
 ### Signal Flow
 
@@ -354,28 +365,36 @@ Located in `UE_Plugin/RedAtlasFoliage/`, this plugin spawns procedural foliage i
 
 #### Foliage Generation System
 
-**Mask Layer System (UPDATED):**
-- **NEW: Additive probability system** - layers no longer use priority-based override
+**Mask Layer System (UPDATED - December 2025):**
+- **NEW: Per-instance weighted probability system** - replaced per-cell winner selection
 - Each layer has a grayscale mask texture (UTexture2D)
 - **Blending in Python**: Masks are pre-blended in the Python app with binarization and Gaussian blur
-- **Foliage spawning**: When multiple masks overlap at a position:
-  - All active mask intensities are summed to create a probability distribution
-  - A random value (seeded per cell) determines which layer "wins"
-  - Higher intensity = higher probability of spawning that layer's foliage
-  - Creates natural "bleed through" effect between adjacent masks
+- **Foliage spawning (NEW ALGORITHM)**:
+  - Each spawn position samples ALL layer masks simultaneously
+  - Mask intensities are used as weighted probabilities for layer selection
+  - Example: Tree mask=128, Flower mask=64 → 2:1 ratio → 66.7% tree, 33.3% flower
+  - Creates natural blending and mixing between layers at boundaries
+  - No hard boundaries - foliage types gradually transition based on mask values
 
-**Density Control:**
-- `BaseDensity` (0-2.0): Mean instances per 100 square meters
-- `DensityStdDev` (0-1.0): Gaussian distribution standard deviation for natural variation
-- `DensityMultiplier` (0-2.0): Additional multiplier
-- **Mask acts as probability gate**: Intensity controls spawn chance per instance (0.5 = 50% chance)
-- Smooth density transitions at mask edges via probability culling
+**Density Control (UPDATED - December 2025):**
+- **NEW SYSTEM**: `MinimumDistance` is the primary density control
+  - Smaller values = denser foliage (more instances)
+  - Larger values = sparser foliage (fewer instances)
+- **DEPRECATED properties** (replaced by MinimumDistance):
+  - `BaseDensity_DEPRECATED` - no longer used
+  - `DensityStdDev_DEPRECATED` - no longer used
+  - `DensityMultiplier_DEPRECATED` - no longer used
+- Density calculation: `InstanceCount = (CellArea / MinDist²) × 0.65` (Poisson efficiency)
 
 **Spatial Distribution:**
-- `MinimumDistance` (default 200cm): Poisson disk sampling for non-overlapping placement
+- `MinimumDistance` (default 200cm): Primary density control via Poisson disk sampling
+  - Ensures non-overlapping placement with minimum spacing
+  - Smaller = denser, larger = sparser
 - If MinimumDistance = 0: Falls back to random placement (faster but can overlap)
 - Grid-based generation: World divided into cells (default 100cm)
-- Each cell spawns independently based on mask intensity at cell center
+- **Per-instance mask sampling**: Each potential spawn position samples all layers
+  - Replaces old per-cell sampling approach
+  - Creates much more natural blending between layers
 
 **Transform Randomization:**
 - `ScaleRange`: Uniform random scale (default 0.8-1.2)
@@ -437,12 +456,18 @@ Chunk-based memory management for large landscapes:
 - Instances added directly to HISM (no actor spawning)
 - Components destroyed on EndPlay (except EndPlayInEditor)
 
-**Mask Sampling:**
-- Samples at cell center for base decision
-- Probability culling at each instance position for smooth transitions
+**Mask Sampling (UPDATED - December 2025):**
+- **NEW: Per-instance sampling** - each spawn position samples all layer masks
+- **Weighted probability selection**: Mask intensities determine spawn probability
+  - Example: If Tree=128 and Flower=64 at a position, 66.7% chance tree, 33.3% chance flower
+  - Creates natural mixing and blending between layers
 - Supports 8-bit (PF_G8), 16-bit (PF_G16), and RGBA (PF_B8G8R8A8) textures
 - Bilinear filtering for smooth sampling
 - Pixel data cached per texture for performance
+- **Random seed hierarchy**:
+  1. Cell seed: `ProjectSeed + (GridX × TotalCellsY + GridY)`
+  2. Position seed: `CellSeed + (PositionIndex × 1000)`
+  3. Ensures deterministic, reproducible foliage generation
 
 **Coordinate System:**
 - WorldOrigin defines mask UV (0,0) in world space
@@ -450,10 +475,13 @@ Chunk-based memory management for large landscapes:
 - All spawning in absolute world coordinates
 - Actor location doesn't affect spawning (but instances attached to component)
 
-**Performance Characteristics:**
+**Performance Characteristics (UPDATED - December 2025):**
 - Grid iteration: O(cells) = O((WorldSize/GridCellSize)²)
 - Poisson sampling: ~30 attempts per instance (spatial grid acceleration)
 - Landscape tracing: Line trace from +10000 to -10000 Z per instance
+- **Mask sampling**: `N_instances × N_layers` texture samples per cell
+  - Each potential spawn position samples all active layer masks
+  - Trade-off: More samples than old per-cell approach, but creates superior blending
 - Distance field not used (UE-side foliage doesn't match Python mask generation)
 
 #### Known Limitations
@@ -461,18 +489,48 @@ Chunk-based memory management for large landscapes:
 - Landscape material painting not implemented (stub only)
 - No undo/redo for foliage generation
 - Chunk unloading can cause index shifting issues (TODO on line 529)
-- No per-instance mask sampling (uses cell center + probability)
 - Auto-regenerate disabled (manual control via button only)
 - No selective export of specific layers
 
 #### Common Issues
 
 **Trees stacking:** Set `MinimumDistance = 200-500cm` (Poisson sampling)
-**Pixelated transitions:** Mask intensity controls spawn probability (already smooth)
-**Gaps between layers:** Increase `BlendDistance` on mask layers
+**Pixelated transitions:** Now naturally smooth with per-instance weighted probability sampling
+**Gaps between layers:** Now resolved - weighted probability creates natural mixing at boundaries
 **Foliage displaced from landscape:** Verify `WorldOrigin` and `WorldSize` match mask extents
 **Component disappears after PIE:** HISM components are transient (regenerate on play)
 **Hierarchy polluted with plant names:** Fixed - components now properly marked transient
+
+#### Recent Updates (December 2025)
+
+**Per-Instance Weighted Probability System:**
+- Completely refactored foliage spawning algorithm for natural layer blending
+- **Old approach**: Each cell picked one "winning" layer → hard boundaries between layers
+- **New approach**: Each spawn position samples all layers → weighted probability selection
+- **Key changes**:
+  1. Removed per-cell winner selection
+  2. Added `SpawnFoliageForCellAllLayers()` function
+  3. Each spawn position now samples ALL active layer masks
+  4. Layer selection uses weighted probability based on mask intensities
+  5. Example: Tree=128, Flower=64 → 66.7% tree, 33.3% flower at that exact position
+
+**Deprecated Density System:**
+- Removed `BaseDensity`, `DensityStdDev`, and `DensityMultiplier` properties
+- Replaced with simpler `MinimumDistance` control (smaller = denser)
+- Updated density calculation to use Poisson disk sampling efficiency
+- All compilation errors fixed across all plugin files
+
+**Improved Random Seeding:**
+- Three-level seed hierarchy for full determinism:
+  1. Cell seed: `ProjectSeed + (GridX × TotalCellsY + GridY)`
+  2. Position seed: `CellSeed + (PositionIndex × 1000)`
+  3. Ensures reproducible results with different project seeds
+
+**Benefits:**
+- Much more natural blending between different foliage types
+- Smooth transitions at mask boundaries (no hard edges)
+- Probabilistic mixing creates realistic vegetation distribution
+- Still fully deterministic and reproducible
 
 ## Performance Considerations
 
@@ -508,7 +566,11 @@ Chunk-based memory management for large landscapes:
 - **Random seed**: Project-level setting in Global tab, affects all masks
 - **Multiple noise layers**: Add/remove dynamically per mask, each with own frequency/strength
 - **No noise checkbox**: Noise active when layers exist (use "Delete This Noise Layer")
-- **Processing order**: mask → all noise layers → invert → strength → clip [0,1]
+- **Processing order**: mask → all noise layers → invert → strength → clip [0,1] → alpha suppression
+- **Alpha suppression (NEW)**: Higher-priority layers automatically suppress lower-priority layers in preview AND export
+  - Trees (priority 2) will reduce Flowers (priority 1) intensity where they overlap
+  - Applied to all mask variants: grayscale, _blended, RGB, sub-layers
+  - Preview matches export exactly
 - Legacy single-noise settings automatically migrate to noise_layers list
 
 ## Testing Strategy
@@ -519,5 +581,6 @@ The codebase has several test files for different aspects:
 - `test_gui.py`: GUI component initialization
 - `test_heightmap_load.py`: Heightmap loading validation
 - `test_noise_feature.py`: Noise generation
+- `test_alpha_suppression.py`: Alpha suppression (NEW - December 2025)
 
 When making changes, run the relevant test file to verify functionality.

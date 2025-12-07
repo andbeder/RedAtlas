@@ -53,18 +53,20 @@ class SubchannelWidget(QWidget):
         (0, 0, 255, "Blue"),    # B channel
     ]
 
-    def __init__(self, subchannel: Subchannel, index: int, parent=None):
+    def __init__(self, subchannel: Subchannel, index: int, species_groups=None, parent=None):
         """Initialize subchannel widget.
 
         Args:
             subchannel: Subchannel data model
             index: Subchannel index (0=R, 1=G, 2=B)
+            species_groups: SpeciesGroupLibrary reference (optional)
             parent: Parent widget
         """
         super().__init__(parent)
 
         self.subchannel = subchannel
         self.index = index
+        self.species_groups = species_groups
         self._updating = False
 
         self._setup_ui()
@@ -106,7 +108,7 @@ class SubchannelWidget(QWidget):
         layout.addLayout(header_layout)
 
         # Species list area
-        species_group = QGroupBox("Assigned Species (drop here)")
+        species_group = QGroupBox("Assigned Species (drop species or group here)")
         species_layout = QVBoxLayout(species_group)
         species_layout.setContentsMargins(4, 4, 4, 4)
 
@@ -156,35 +158,67 @@ class SubchannelWidget(QWidget):
             print(f"[SUBCHANNEL] Error refreshing species list: {e}")
 
     def dragEnterEvent(self, event):
-        """Accept species drags."""
+        """Accept species or species group drags."""
         if event.mimeData().hasText():
-            # Check if it's a species drag (mime data contains species name)
+            # Accept both species drags and species group drags
             event.acceptProposedAction()
         else:
             event.ignore()
 
     def dropEvent(self, event):
-        """Handle species drop."""
-        species_name = event.mimeData().text()
+        """Handle species or species group drop."""
+        from PySide6.QtWidgets import QMessageBox
 
-        try:
-            # Add species to subchannel
-            self.subchannel.add_species(species_name, density_multiplier=1.0, weight=1.0)
-            self._refresh_species_list()
-            self.subchannel_changed.emit()
-            event.acceptProposedAction()
+        mime_data = event.mimeData()
 
-            from PySide6.QtWidgets import QMessageBox
-            QMessageBox.information(
-                self,
-                "Species Added",
-                f"Added species '{species_name}' to subchannel '{self.subchannel.name}'"
-            )
-        except ValueError as e:
-            # Species already assigned
-            from PySide6.QtWidgets import QMessageBox
-            QMessageBox.warning(self, "Cannot Add Species", str(e))
-            event.ignore()
+        # Check if it's a species group drop
+        if mime_data.hasFormat("application/x-species-group-id"):
+            if not self.species_groups:
+                QMessageBox.warning(self, "Error", "Species groups not available")
+                event.ignore()
+                return
+
+            group_id = mime_data.data("application/x-species-group-id").data().decode()
+
+            try:
+                group = self.species_groups.get_group(group_id)
+
+                # Apply the species group to this subchannel
+                self.subchannel.apply_species_group(group)
+                self._refresh_species_list()
+                self.subchannel_changed.emit()
+                event.acceptProposedAction()
+
+                QMessageBox.information(
+                    self,
+                    "Species Group Applied",
+                    f"Applied species group '{group.name}' to subchannel '{self.subchannel.name}'\n"
+                    f"({len(group.species_assignments)} species assigned)"
+                )
+            except Exception as e:
+                QMessageBox.warning(self, "Error", f"Failed to apply species group: {e}")
+                event.ignore()
+
+        # Otherwise it's a single species drop
+        else:
+            species_name = mime_data.text()
+
+            try:
+                # Add species to subchannel
+                self.subchannel.add_species(species_name, density_multiplier=1.0, weight=1.0)
+                self._refresh_species_list()
+                self.subchannel_changed.emit()
+                event.acceptProposedAction()
+
+                QMessageBox.information(
+                    self,
+                    "Species Added",
+                    f"Added species '{species_name}' to subchannel '{self.subchannel.name}'"
+                )
+            except ValueError as e:
+                # Species already assigned
+                QMessageBox.warning(self, "Cannot Add Species", str(e))
+                event.ignore()
 
     def _show_species_context_menu(self, pos):
         """Show context menu for species list."""
@@ -299,6 +333,7 @@ class IntensityLayerPanel(QWidget):
 
         self.current_layer = None
         self.spline_sets = []  # Will be populated from project
+        self.species_groups = None  # Will be populated from project
         self._updating = False
 
         self._setup_ui()
@@ -1140,7 +1175,7 @@ class IntensityLayerPanel(QWidget):
         # Create widgets for each subchannel
         if self.current_layer:
             for i, subchannel in enumerate(self.current_layer.subchannels):
-                widget = SubchannelWidget(subchannel, i)
+                widget = SubchannelWidget(subchannel, i, self.species_groups)
                 widget.subchannel_changed.connect(lambda: self._on_subchannel_changed())
                 widget.removal_requested.connect(lambda idx=i: self._remove_subchannel(idx))
                 self.subchannel_list_layout.addWidget(widget)

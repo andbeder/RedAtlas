@@ -15,7 +15,7 @@ class SpeciesAssignment:
 
     Attributes:
         species_name: Reference to FoliageSpecies.name in global library
-        density_multiplier: Layer-specific density modifier (0.0-2.0)
+        density_multiplier: Layer-specific density modifier (0.0-30.0)
         weight: Distribution weight when multiple species assigned (0.0-1.0)
     """
     species_name: str
@@ -27,8 +27,8 @@ class SpeciesAssignment:
         if not self.species_name:
             raise ValueError("species_name cannot be empty")
 
-        if not 0.0 <= self.density_multiplier <= 2.0:
-            raise ValueError(f"density_multiplier must be 0-2.0, got {self.density_multiplier}")
+        if not 0.0 <= self.density_multiplier <= 30.0:
+            raise ValueError(f"density_multiplier must be 0-30.0, got {self.density_multiplier}")
 
         if not 0.0 <= self.weight <= 1.0:
             raise ValueError(f"weight must be 0-1.0, got {self.weight}")
@@ -68,7 +68,7 @@ class FoliageSpecies:
         mesh_assets: List of UE asset paths (e.g., "/Game/Foliage/Oak_01")
 
         # Spawning Parameters
-        base_density: Instances per 1 square meter (0-2.0)
+        base_density: Instances per 1 square meter (0-30.0)
         density_std_dev: Gaussian variation (0-1.0)
 
         # Spatial Distribution
@@ -117,8 +117,8 @@ class FoliageSpecies:
         if not self.name:
             raise ValueError("Species name cannot be empty")
 
-        if not 0.0 <= self.base_density <= 2.0:
-            raise ValueError(f"base_density must be 0-2.0, got {self.base_density}")
+        if not 0.0 <= self.base_density <= 30.0:
+            raise ValueError(f"base_density must be 0-30.0, got {self.base_density}")
 
         if not 0.0 <= self.density_std_dev <= 1.0:
             raise ValueError(f"density_std_dev must be 0-1.0, got {self.density_std_dev}")

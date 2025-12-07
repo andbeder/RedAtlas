@@ -61,7 +61,7 @@ class SubLayer:
 
         Args:
             species_name: Name of species from global SpeciesLibrary
-            density_multiplier: Layer-specific density modifier (0-2.0)
+            density_multiplier: Layer-specific density modifier (0-30.0)
             weight: Distribution weight (0-1.0)
 
         Returns:

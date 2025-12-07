@@ -106,7 +106,7 @@ class Subchannel:
 
         Args:
             species_name: Name of species from global SpeciesLibrary
-            density_multiplier: Layer-specific density modifier (0-2.0)
+            density_multiplier: Layer-specific density modifier (0-30.0)
             weight: Distribution weight (0-1.0)
 
         Returns:
@@ -150,6 +150,29 @@ class Subchannel:
     def get_species_names(self) -> List[str]:
         """Get list of assigned species names."""
         return [assignment.species_name for assignment in self.species_assignments]
+
+    def apply_species_group(self, group):
+        """Apply a species group to this subchannel.
+
+        This replaces all existing species assignments with the group's assignments.
+
+        Args:
+            group: SpeciesGroup to apply (from species_group module)
+        """
+        # Import here to avoid circular dependency
+        from .species import SpeciesAssignment
+
+        # Clear existing assignments
+        self.species_assignments.clear()
+
+        # Copy all assignments from group
+        for assignment in group.species_assignments:
+            new_assignment = SpeciesAssignment(
+                species_name=assignment.species_name,
+                density_multiplier=assignment.density_multiplier,
+                weight=assignment.weight
+            )
+            self.species_assignments.append(new_assignment)
 
     def to_dict(self) -> dict:
         """Serialize to dictionary."""

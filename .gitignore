@@ -1,1 +1,108 @@
 nul
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+pip-wheel-metadata/
+share/python-wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# Virtual Environment
+venv/
+ENV/
+env/
+.venv
+
+# IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# PyCharm
+.idea/
+*.iml
+out/
+
+# VS Code
+.vscode/
+*.code-workspace
+
+# Test outputs
+test_output/
+test_noise_output/
+
+# Temporary files
+*.tmp
+*.bak
+*.log
+.cache/
+
+# OS
+Thumbs.db
+Desktop.ini
+
+# Unreal Engine
+UE_Plugin/RedAtlasFoliage/Binaries/
+UE_Plugin/RedAtlasFoliage/Intermediate/
+UE_Plugin/RedAtlasFoliage/Saved/
+UE_Plugin/RedAtlasFoliage/Build/
+*.sln
+*.suo
+*.xcodeproj
+*.xcworkspace
+
+# User-specific files
+*.user
+*.userosscache
+*.sln.docstates
+
+# Build results
+[Dd]ebug/
+[Dd]ebugPublic/
+[Rr]elease/
+[Rr]eleases/
+x64/
+x86/
+[Ww][Ii][Nn]32/
+[Aa][Rr][Mm]/
+[Aa][Rr][Mm]64/
+bld/
+[Bb]in/
+[Oo]bj/
+[Ll]og/
+[Ll]ogs/
+
+# Visual Studio cache/options
+.vs/
+
+# Export directories (optional - uncomment if you don't want to track exports)
+# exports/
+
+# Project-specific temp files
+*.json.bak
+*.png.bak
+
+# User config (if you add user-specific config files)
+config.local.json
+.claude/settings.local.json

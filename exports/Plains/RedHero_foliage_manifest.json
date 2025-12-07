@@ -1,0 +1,281 @@
+{
+  "version": "2.3",
+  "project_name": "RedHero",
+  "layers": [
+    {
+      "name": "Flowers",
+      "mask_file": "RedHero_Mask_Flowers_rgba.png",
+      "sub_layers": [
+        {
+          "name": "Wet Flowers",
+          "channel": "R",
+          "species": [
+            {
+              "name": "grass_short",
+              "density_multiplier": 1.0,
+              "weight": 1.0
+            },
+            {
+              "name": "Bluebell",
+              "density_multiplier": 1.0,
+              "weight": 1.0
+            },
+            {
+              "name": "Clover",
+              "density_multiplier": 1.0,
+              "weight": 1.0
+            },
+            {
+              "name": "short_grass_2",
+              "density_multiplier": 1.0,
+              "weight": 1.0
+            }
+          ]
+        },
+        {
+          "name": "Dry Flowers",
+          "channel": "G",
+          "species": [
+            {
+              "name": "grass_short_3",
+              "density_multiplier": 1.0,
+              "weight": 1.0
+            },
+            {
+              "name": "grass_short_4",
+              "density_multiplier": 1.0,
+              "weight": 1.0
+            },
+            {
+              "name": "Primrose",
+              "density_multiplier": 1.0,
+              "weight": 1.0
+            },
+            {
+              "name": "Foalfoot",
+              "density_multiplier": 1.0,
+              "weight": 1.0
+            }
+          ]
+        },
+        {
+          "name": "Apline Flowrs",
+          "channel": "B",
+          "species": [
+            {
+              "name": "apline_flowers",
+              "density_multiplier": 1.0,
+              "weight": 1.0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Trees",
+      "mask_file": "RedHero_Mask_Trees_rgba.png",
+      "sub_layers": [
+        {
+          "name": "Deciduous",
+          "channel": "R",
+          "species": [
+            {
+              "name": "MapleTree",
+              "density_multiplier": 1.0,
+              "weight": 1.0
+            }
+          ]
+        },
+        {
+          "name": "Blend Zone",
+          "channel": "G",
+          "species": [
+            {
+              "name": "oak_tree",
+              "density_multiplier": 1.0,
+              "weight": 1.0
+            }
+          ]
+        },
+        {
+          "name": "Coniferous",
+          "channel": "B",
+          "species": [
+            {
+              "name": "pine_tree",
+              "density_multiplier": 1.0,
+              "weight": 1.0
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "species_library": {
+    "Foalfoot": {
+      "name": "Foalfoot",
+      "display_name": "Foalfoot",
+      "description": "",
+      "mesh_assets": [],
+      "base_density": 4.0,
+      "density_std_dev": 0.1,
+      "minimum_distance": 125.0,
+      "scale_min": 0.8,
+      "scale_max": 1.2,
+      "rotation_min": 0.0,
+      "rotation_max": 360.0,
+      "surface_alignment": 0.1,
+      "cast_shadows": true,
+      "cull_distance": 0.0
+    },
+    "grass_short_3": {
+      "name": "grass_short_3",
+      "display_name": "Short Grass 3",
+      "description": "",
+      "mesh_assets": [],
+      "base_density": 10.0,
+      "density_std_dev": 1.0,
+      "minimum_distance": 25.0,
+      "scale_min": 0.8,
+      "scale_max": 1.2,
+      "rotation_min": 0.0,
+      "rotation_max": 360.0,
+      "surface_alignment": 0.1,
+      "cast_shadows": true,
+      "cull_distance": 0.0
+    },
+    "pine_tree": {
+      "name": "pine_tree",
+      "display_name": "Pine Tree",
+      "description": "Evergreen conifer for slopes and mountains",
+      "mesh_assets": [],
+      "base_density": 0.01,
+      "density_std_dev": 0.1,
+      "minimum_distance": 2000.0,
+      "scale_min": 0.85,
+      "scale_max": 1.15,
+      "rotation_min": 0.0,
+      "rotation_max": 360.0,
+      "surface_alignment": 0.1,
+      "cast_shadows": true,
+      "cull_distance": 0.0
+    },
+    "Clover": {
+      "name": "Clover",
+      "display_name": "Clover",
+      "description": "",
+      "mesh_assets": [],
+      "base_density": 4.0,
+      "density_std_dev": 1.0,
+      "minimum_distance": 45.0,
+      "scale_min": 0.8,
+      "scale_max": 1.2,
+      "rotation_min": 0.0,
+      "rotation_max": 360.0,
+      "surface_alignment": 0.1,
+      "cast_shadows": true,
+      "cull_distance": 0.0
+    },
+    "grass_short": {
+      "name": "grass_short",
+      "display_name": "Short Grass",
+      "description": "Ground cover grass for open areas",
+      "mesh_assets": [],
+      "base_density": 24.0,
+      "density_std_dev": 1.0,
+      "minimum_distance": 15.0,
+      "scale_min": 0.8,
+      "scale_max": 1.2,
+      "rotation_min": 0.0,
+      "rotation_max": 360.0,
+      "surface_alignment": 0.3,
+      "cast_shadows": true,
+      "cull_distance": 0.0
+    },
+    "MapleTree": {
+      "name": "MapleTree",
+      "display_name": "Maple Tree",
+      "description": "",
+      "mesh_assets": [],
+      "base_density": 0.05,
+      "density_std_dev": 0.01,
+      "minimum_distance": 2000.0,
+      "scale_min": 0.8,
+      "scale_max": 1.2,
+      "rotation_min": 0.0,
+      "rotation_max": 360.0,
+      "surface_alignment": 0.1,
+      "cast_shadows": true,
+      "cull_distance": 0.0
+    },
+    "Bluebell": {
+      "name": "Bluebell",
+      "display_name": "Bluebell",
+      "description": "",
+      "mesh_assets": [
+        "/Game/Stylized_Grass_Pack/Meshes/SM_Plant_Grass_Bluebell_Flower_01"
+      ],
+      "base_density": 6.0,
+      "density_std_dev": 0.1,
+      "minimum_distance": 35.0,
+      "scale_min": 0.8,
+      "scale_max": 1.2,
+      "rotation_min": 0.0,
+      "rotation_max": 360.0,
+      "surface_alignment": 0.1,
+      "cast_shadows": true,
+      "cull_distance": 0.0
+    },
+    "grass_short_4": {
+      "name": "grass_short_4",
+      "display_name": "Short Grass 4",
+      "description": "",
+      "mesh_assets": [],
+      "base_density": 10.0,
+      "density_std_dev": 1.0,
+      "minimum_distance": 50.0,
+      "scale_min": 0.8,
+      "scale_max": 1.2,
+      "rotation_min": 0.0,
+      "rotation_max": 360.0,
+      "surface_alignment": 0.1,
+      "cast_shadows": true,
+      "cull_distance": 0.0
+    },
+    "Primrose": {
+      "name": "Primrose",
+      "display_name": "Primrose",
+      "description": "",
+      "mesh_assets": [],
+      "base_density": 0.5,
+      "density_std_dev": 0.1,
+      "minimum_distance": 250.0,
+      "scale_min": 0.8,
+      "scale_max": 1.2,
+      "rotation_min": 0.0,
+      "rotation_max": 360.0,
+      "surface_alignment": 0.1,
+      "cast_shadows": true,
+      "cull_distance": 0.0
+    },
+    "oak_tree": {
+      "name": "oak_tree",
+      "display_name": "Oak Tree",
+      "description": "Large deciduous tree for temperate forests",
+      "mesh_assets": [
+        "/All/Game/Meshes/Objects/OakTree/OakTree"
+      ],
+      "base_density": 0.01,
+      "density_std_dev": 0.01,
+      "minimum_distance": 2000.0,
+      "scale_min": 0.9,
+      "scale_max": 1.1,
+      "rotation_min": 0.0,
+      "rotation_max": 360.0,
+      "surface_alignment": 0.05,
+      "cast_shadows": true,
+      "cull_distance": 0.0
+    }
+  },
+  "biome_zones": []
+}

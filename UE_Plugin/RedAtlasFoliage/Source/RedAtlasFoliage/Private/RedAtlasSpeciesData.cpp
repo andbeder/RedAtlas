@@ -14,10 +14,8 @@ FRedAtlasFoliageType URedAtlasSpeciesData::ToFoliageType() const
 	// Mesh
 	FoliageType.Mesh = Mesh;
 
-	// Density
-	FoliageType.BaseDensity = BaseDensity;
-	FoliageType.DensityStdDev = DensityStdDev;
-	FoliageType.DensityMultiplier = 1.0f; // Can be overridden per-assignment
+	// Density - NEW SYSTEM: MinimumDistance controls density
+	// BaseDensity and DensityStdDev are deprecated (see URedAtlasSpeciesData header)
 	FoliageType.MinimumDistance = MinimumDistance;
 
 	// Transform

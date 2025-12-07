@@ -152,7 +152,6 @@ private:
 		URedAtlasFoliageComponent* Component,
 		const FRedAtlasManifestLayer& ManifestLayer,
 		const FRedAtlasManifestSubLayer& SubLayer,
-		int32 Priority,
 		UTexture2D* MaskTexture
 	);
 };

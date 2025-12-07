@@ -155,7 +155,7 @@ class SubLayerWidget(QWidget):
         # Density multiplier
         controls_layout.addWidget(QLabel("Density×:"))
         self.species_density_spin = QDoubleSpinBox()
-        self.species_density_spin.setRange(0.0, 2.0)
+        self.species_density_spin.setRange(0.0, 30.0)
         self.species_density_spin.setSingleStep(0.1)
         self.species_density_spin.setDecimals(2)
         self.species_density_spin.setValue(1.0)

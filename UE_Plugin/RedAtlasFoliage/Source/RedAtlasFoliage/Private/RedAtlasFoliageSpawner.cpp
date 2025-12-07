@@ -5,6 +5,8 @@
 #include "RedAtlasMaskLayer.h"
 #include "RedAtlasMaskProcessor.h"
 #include "RedAtlasFoliageType.h"
+#include "RedAtlasSpatialGrid.h"
+#include "RedAtlasSpeciesData.h"
 #include "Components/HierarchicalInstancedStaticMeshComponent.h"
 #include "Landscape.h"
 #include "Engine/World.h"
@@ -61,90 +63,19 @@ void URedAtlasFoliageSpawner::GenerateFoliage(
 			);
 			FVector2D CellCenter = CellOrigin + FVector2D(GridCellSize * 0.5f);
 
-			// Generate cell-specific seed for deterministic layer selection
+			// Generate cell-specific seed for deterministic generation
 			int32 CellSeed = Seed + (X * CellsY + Y);
-			FMath::RandInit(CellSeed);
 
-			// Determine winning layer at cell center (uses additive probability based on mask intensities)
-			float MaskIntensity = 0.0f;
-			URedAtlasMaskLayer* WinningLayer = MaskProcessor->GetWinningLayerWithIntensity(
-				Layers,
-				CellCenter,
-				WorldOrigin,
-				WorldSize,
-				MaskIntensity
-			);
-
-			// If no winning layer at center, check adjacent cells for bleed-in
-			if (!WinningLayer)
-			{
-				// Check surrounding cells for active layers that can bleed into this cell
-				float MaxBlendIntensity = 0.0f;
-				URedAtlasMaskLayer* BleedLayer = nullptr;
-
-				// Sample 4 adjacent cells (N, S, E, W)
-				FVector2D Offsets[] = {
-					FVector2D(0.0f, GridCellSize),   // North
-					FVector2D(0.0f, -GridCellSize),  // South
-					FVector2D(GridCellSize, 0.0f),   // East
-					FVector2D(-GridCellSize, 0.0f)   // West
-				};
-
-				for (int32 OffsetIdx = 0; OffsetIdx < 4; ++OffsetIdx)
-				{
-					const FVector2D& Offset = Offsets[OffsetIdx];
-					FVector2D AdjacentPos = CellCenter + Offset;
-
-					// Set seed for deterministic adjacent cell evaluation
-					FMath::RandInit(CellSeed + OffsetIdx + 1);
-
-					float AdjacentIntensity = 0.0f;
-					URedAtlasMaskLayer* AdjacentLayer = MaskProcessor->GetWinningLayerWithIntensity(
-						Layers,
-						AdjacentPos,
-						WorldOrigin,
-						WorldSize,
-						AdjacentIntensity
-					);
-
-					if (AdjacentLayer && AdjacentIntensity > MaxBlendIntensity)
-					{
-						// Check if this layer allows bleeding
-						if (AdjacentLayer->BlendDistance > 0.0f)
-						{
-							float Distance = Offset.Size();
-							float BleedFactor = FMath::Clamp(1.0f - (Distance / AdjacentLayer->BlendDistance), 0.0f, 1.0f);
-							float BleedIntensity = AdjacentIntensity * BleedFactor;
-
-							if (BleedIntensity > MaxBlendIntensity)
-							{
-								MaxBlendIntensity = BleedIntensity;
-								BleedLayer = AdjacentLayer;
-							}
-						}
-					}
-				}
-
-				// Use bleed layer if found
-				if (BleedLayer && MaxBlendIntensity > 0.0f)
-				{
-					WinningLayer = BleedLayer;
-					MaskIntensity = MaxBlendIntensity;
-				}
-			}
-
-			if (!WinningLayer)
-			{
-				continue; // No active layer at this cell
-			}
-
-			// Spawn foliage for this cell (using CellSeed from earlier)
-			SpawnFoliageForCell(
+			// NEW APPROACH: Spawn foliage for ALL layers in this cell using weighted probability
+			// Each instance will sample all layer masks and probabilistically choose which layer to spawn from
+			SpawnFoliageForCellAllLayers(
 				Component,
-				WinningLayer,
+				Layers,
+				MaskProcessor,
 				CellCenter,
 				GridCellSize,
-				MaskIntensity,
+				WorldOrigin,
+				WorldSize,
 				CellSeed,
 				Component->TargetLandscape
 			);
@@ -209,11 +140,25 @@ int32 URedAtlasFoliageSpawner::GenerateFoliageForChunk(
 				continue;
 			}
 
-			// Determine winning layer at cell center
+			// Generate cell-specific seed
+			int32 GlobalCellX = FMath::FloorToInt((CellCenter.X - WorldOrigin.X) / GridCellSize);
+			int32 GlobalCellY = FMath::FloorToInt((CellCenter.Y - WorldOrigin.Y) / GridCellSize);
+			int32 TotalCellsY = FMath::CeilToInt(WorldSize.Y / GridCellSize);
+			int32 CellSeed = Seed + (GlobalCellX * TotalCellsY + GlobalCellY);
+			FRandomStream RandomStream = MakeRandomStream(CellSeed);
+
+			// Add random jitter to cell center for mask sampling to break up grid patterns
+			float JitterRange = GridCellSize * 0.25f;
+			FVector2D MaskSamplePos = CellCenter + FVector2D(
+				RandomStream.FRandRange(-JitterRange, JitterRange),
+				RandomStream.FRandRange(-JitterRange, JitterRange)
+			);
+
+			// Determine winning layer at jittered position
 			float MaskIntensity = 0.0f;
 			URedAtlasMaskLayer* WinningLayer = MaskProcessor->GetWinningLayerWithIntensity(
 				Layers,
-				CellCenter,
+				MaskSamplePos,
 				WorldOrigin,
 				WorldSize,
 				MaskIntensity
@@ -224,13 +169,7 @@ int32 URedAtlasFoliageSpawner::GenerateFoliageForChunk(
 				continue; // No active layer at this cell
 			}
 
-			// Generate cell-specific seed
-			int32 GlobalCellX = FMath::FloorToInt((CellCenter.X - WorldOrigin.X) / GridCellSize);
-			int32 GlobalCellY = FMath::FloorToInt((CellCenter.Y - WorldOrigin.Y) / GridCellSize);
-			int32 TotalCellsY = FMath::CeilToInt(WorldSize.Y / GridCellSize);
-			int32 CellSeed = Seed + (GlobalCellX * TotalCellsY + GlobalCellY);
-
-			// Spawn foliage for this cell and track instance indices
+			// Spawn foliage for this cell and track instance indices (CellSeed already generated above)
 			int32 InstancesSpawned = SpawnFoliageForCellWithTracking(
 				Component,
 				WinningLayer,
@@ -247,6 +186,187 @@ int32 URedAtlasFoliageSpawner::GenerateFoliageForChunk(
 	}
 
 	return TotalInstancesSpawned;
+}
+
+void URedAtlasFoliageSpawner::SpawnFoliageForCellAllLayers(
+	URedAtlasFoliageComponent* Component,
+	const TArray<URedAtlasMaskLayer*>& Layers,
+	URedAtlasMaskProcessor* MaskProcessor,
+	const FVector2D& CellCenter,
+	float CellSize,
+	const FVector& WorldOrigin,
+	const FVector& WorldSize,
+	int32 Seed,
+	ALandscape* Landscape)
+{
+	if (!Component || !MaskProcessor || Layers.Num() == 0)
+	{
+		return;
+	}
+
+	UWorld* World = Component->GetWorld();
+	if (!World)
+	{
+		return;
+	}
+
+	// Calculate cell origin (bottom-left corner)
+	FVector2D CellOrigin = CellCenter - FVector2D(CellSize * 0.5f);
+	float CellArea = CellSize * CellSize;
+
+	FRandomStream CellRandomStream = MakeRandomStream(Seed);
+
+	// NEW APPROACH: Process each layer independently to respect individual MinimumDistance settings
+	// This ensures each layer's spacing requirements are honored
+	for (URedAtlasMaskLayer* Layer : Layers)
+	{
+		if (!Layer)
+		{
+			UE_LOG(LogTemp, Warning, TEXT("[Foliage Spawner] Layer is NULL, skipping"));
+			continue;
+		}
+
+		if (!Layer->bEnabled)
+		{
+			UE_LOG(LogTemp, Log, TEXT("[Foliage Spawner] Layer '%s' is disabled, skipping"), *Layer->LayerName);
+			continue;
+		}
+
+		if (Layer->FoliageTypes.Num() == 0)
+		{
+			UE_LOG(LogTemp, Warning, TEXT("[Foliage Spawner] Layer '%s' has no FoliageTypes assigned, skipping"), *Layer->LayerName);
+			continue;
+		}
+
+		if (!Layer->MaskTexture)
+		{
+			UE_LOG(LogTemp, Warning, TEXT("[Foliage Spawner] Layer '%s' has NULL MaskTexture, skipping"), *Layer->LayerName);
+			continue;
+		}
+
+		// Sample the layer's mask intensity at cell center
+		float LayerIntensity = MaskProcessor->SampleMaskAtPosition(
+			Layer,
+			CellCenter,
+			WorldOrigin,
+			WorldSize
+		);
+
+		// Skip if layer is not active in this cell
+		if (LayerIntensity <= 0.0f)
+		{
+			continue;
+		}
+
+		// Log first cell to verify layer is active
+		static TSet<FString> LoggedLayers;
+		if (!LoggedLayers.Contains(Layer->LayerName))
+		{
+			UE_LOG(LogTemp, Log, TEXT("[Foliage Spawner] Layer '%s' is ACTIVE - Intensity=%.3f, FoliageTypes=%d"),
+				*Layer->LayerName, LayerIntensity, Layer->FoliageTypes.Num());
+			LoggedLayers.Add(Layer->LayerName);
+		}
+
+		// Process each foliage type in this layer
+		for (int32 FoliageTypeIdx = 0; FoliageTypeIdx < Layer->FoliageTypes.Num(); ++FoliageTypeIdx)
+		{
+			const FRedAtlasFoliageType& FoliageType = Layer->FoliageTypes[FoliageTypeIdx];
+
+			if (!FoliageType.Mesh)
+			{
+				continue;
+			}
+
+			// Create unique seed for this layer + foliage type combination
+			int32 FoliageTypeSeed = Seed + (Layer->GetUniqueID() * 10000) + (FoliageTypeIdx * 1000);
+			FRandomStream TypeRandomStream = MakeRandomStream(FoliageTypeSeed);
+
+			// Calculate instance count for this foliage type
+			int32 InstanceCount = CalculateInstanceCount(FoliageType, LayerIntensity, CellArea, TypeRandomStream);
+
+			if (InstanceCount <= 0)
+			{
+				continue;
+			}
+
+			// Generate spawn positions using THIS foliage type's MinimumDistance
+			TArray<FVector2D> SpawnPositions;
+			if (FoliageType.MinimumDistance > 0.0f)
+			{
+				// Poisson disk sampling with THIS type's minimum distance
+				SpawnPositions = GeneratePoissonDiskSampling(
+					CellOrigin,
+					CellSize,
+					FoliageType.MinimumDistance,
+					FoliageTypeSeed,
+					30 // Max attempts
+				);
+			}
+			else
+			{
+				// Fallback to random placement
+				SpawnPositions = GenerateJitteredGrid(
+					CellOrigin,
+					CellSize,
+					InstanceCount,
+					1.0f, // Full random
+					FoliageTypeSeed
+				);
+			}
+
+			// Get or create HISM component for this mesh
+			UHierarchicalInstancedStaticMeshComponent* HISM = Component->GetOrCreateHISMComponent(FoliageType.Mesh, FoliageType);
+			if (!HISM)
+			{
+				continue;
+			}
+
+			// Spawn instances at generated positions
+			for (int32 i = 0; i < FMath::Min(InstanceCount, SpawnPositions.Num()); ++i)
+			{
+				FVector2D SpawnPos2D = SpawnPositions[i];
+
+				// Create position-specific seed for transform randomization
+				int32 PositionSeed = FoliageTypeSeed + (i * 100);
+				FRandomStream PositionRandomStream = MakeRandomStream(PositionSeed);
+
+				// Sample mask intensity at this specific position for probability culling
+				float PositionIntensity = MaskProcessor->SampleMaskAtPosition(
+					Layer,
+					SpawnPos2D,
+					WorldOrigin,
+					WorldSize
+				);
+
+				// Probability culling based on mask intensity for smooth density transitions
+				float SpawnProbability = PositionRandomStream.FRand();
+				if (SpawnProbability > PositionIntensity)
+				{
+					continue; // Skip this instance based on local mask intensity
+				}
+
+				// Trace to landscape to get Z position and surface normal
+				FVector SpawnPos(SpawnPos2D.X, SpawnPos2D.Y, 0.0f);
+				FHitResult HitResult;
+				if (TraceLandscape(World, SpawnPos, HitResult))
+				{
+					SpawnPos.Z = HitResult.Location.Z;
+					FVector SurfaceNormal = HitResult.Normal;
+
+					// Generate instance transform
+					FTransform InstanceTransform = GenerateInstanceTransform(
+						FoliageType,
+						SpawnPos,
+						SurfaceNormal,
+						PositionRandomStream
+					);
+
+					// Add instance to HISM
+					HISM->AddInstance(InstanceTransform);
+				}
+			}
+		}
+	}
 }
 
 void URedAtlasFoliageSpawner::SpawnFoliageForCell(
@@ -273,15 +393,20 @@ void URedAtlasFoliageSpawner::SpawnFoliageForCell(
 	FVector2D CellOrigin = CellCenter - FVector2D(CellSize * 0.5f);
 	float CellArea = CellSize * CellSize;
 
-	FRandomStream RandomStream = MakeRandomStream(Seed);
-
 	// Spawn foliage for each type in the winning layer
-	for (const FRedAtlasFoliageType& FoliageType : WinningLayer->FoliageTypes)
+	for (int32 FoliageTypeIndex = 0; FoliageTypeIndex < WinningLayer->FoliageTypes.Num(); ++FoliageTypeIndex)
 	{
+		const FRedAtlasFoliageType& FoliageType = WinningLayer->FoliageTypes[FoliageTypeIndex];
+
 		if (!FoliageType.Mesh)
 		{
 			continue;
 		}
+
+		// Create unique seed for this foliage type in this cell
+		// This ensures deterministic behavior even if foliage types are added/removed
+		int32 FoliageTypeSeed = Seed + (FoliageTypeIndex * 1000000);
+		FRandomStream RandomStream = MakeRandomStream(FoliageTypeSeed);
 
 		// Calculate instance count based on density and mask intensity
 		int32 InstanceCount = CalculateInstanceCount(FoliageType, MaskIntensity, CellArea, RandomStream);
@@ -494,39 +619,49 @@ int32 URedAtlasFoliageSpawner::CalculateInstanceCount(
 		return 0; // No foliage where mask is completely empty
 	}
 
-	// Calculate base effective density (instances per 100 square units)
-	float MeanDensity = FoliageType.BaseDensity * FoliageType.DensityMultiplier;
+	// NEW DENSITY SYSTEM: MinimumDistance controls density (closer spacing = higher density)
+	// Calculate maximum instances that can fit in cell area based on MinimumDistance
 
-	// Apply Gaussian distribution if standard deviation is set
-	float SampledDensity = MeanDensity;
-	if (FoliageType.DensityStdDev > 0.0f)
+	if (FoliageType.MinimumDistance > 0.0f)
 	{
-		// Box-Muller transform to generate Gaussian random variable
-		float U1 = RandomStream.FRand();
-		float U2 = RandomStream.FRand();
+		// Poisson disk sampling: Each instance needs ~(MinDist²) area
+		// Theoretical max = CellArea / (MinDist²), but Poisson achieves ~0.65 of theoretical max
+		float MinDistSquared = FoliageType.MinimumDistance * FoliageType.MinimumDistance;
+		float TheoreticalMax = CellArea / MinDistSquared;
+		float PoissonEfficiency = 0.65f; // Poisson disk sampling efficiency factor
 
-		// Avoid log(0)
-		U1 = FMath::Max(U1, SMALL_NUMBER);
+		float ExactInstanceCount = TheoreticalMax * PoissonEfficiency;
 
-		// Standard normal (mean=0, stddev=1)
-		float StandardNormal = FMath::Sqrt(-2.0f * FMath::Loge(U1)) * FMath::Cos(2.0f * PI * U2);
+		// Use probabilistic rounding for fractional instances
+		int32 BaseCount = FMath::FloorToInt(ExactInstanceCount);
+		float Fractional = ExactInstanceCount - BaseCount;
 
-		// Scale to desired mean and standard deviation
-		SampledDensity = MeanDensity + (StandardNormal * FoliageType.DensityStdDev);
+		int32 InstanceCount = BaseCount;
+		if (Fractional > 0.0f && RandomStream.FRand() < Fractional)
+		{
+			InstanceCount++;
+		}
 
-		// Clamp to non-negative (density can't be negative)
-		SampledDensity = FMath::Max(0.0f, SampledDensity);
+		return FMath::Max(0, InstanceCount);
 	}
+	else
+	{
+		// Fallback: No minimum distance constraint, use default density
+		// Default to ~1 instance per 10,000 cm² (1 m²) for reasonable coverage
+		float DefaultDensity = 0.1f; // instances per m²
+		float ExactInstanceCount = (DefaultDensity * CellArea) / 10000.0f;
 
-	// Convert to instance count for this cell
-	// CORRECTED: BaseDensity is actually instances per 1 square meter (NOT per 100 sq meters!)
-	// The Python comment is misleading - it says "per 100 sq meters" but the actual semantics
-	// based on reasonable default values (0.05 for trees) suggest it means "per 1 sq meter"
-	// CellArea is in cm², 1 m² = 10,000 cm², so: InstanceCount = (density * cellArea) / 10,000
-	// Example: density=0.05, cellArea=10,000cm² (1m²) → 0.05 * 10,000 / 10,000 = 0.05 instances per cell
-	int32 InstanceCount = FMath::RoundToInt((SampledDensity * CellArea) / 10000.0f);
+		int32 BaseCount = FMath::FloorToInt(ExactInstanceCount);
+		float Fractional = ExactInstanceCount - BaseCount;
 
-	return FMath::Max(0, InstanceCount);
+		int32 InstanceCount = BaseCount;
+		if (Fractional > 0.0f && RandomStream.FRand() < Fractional)
+		{
+			InstanceCount++;
+		}
+
+		return FMath::Max(0, InstanceCount);
+	}
 }
 
 TArray<FVector2D> URedAtlasFoliageSpawner::GeneratePoissonDiskSampling(

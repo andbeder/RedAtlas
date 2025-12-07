@@ -179,9 +179,10 @@ class IntensityLayerMaskGenerator:
         splines: List[Spline],
         project_seed: int = 0,
     ) -> Dict[str, np.ndarray]:
-        """Generate masks for all intensity layers with cookie-cutting.
+        """Generate masks for all intensity layers with alpha suppression.
 
-        Implements cookie-cutting where higher-priority layers cut out lower-priority layers.
+        NEW (December 2025): Changed from binary cookie-cutting to gradual alpha suppression.
+        Higher-priority layers suppress lower-priority layers by subtracting their alpha values.
         Layers are processed from lowest to highest priority.
 
         Args:
@@ -202,14 +203,12 @@ class IntensityLayerMaskGenerator:
         # Sort layers by priority (lowest to highest)
         sorted_layers = sorted(layers, key=lambda l: l.priority)
 
-        # Track combined superior alpha for cookie-cutting
-        # This accumulates alpha masks from all higher-priority layers
-        combined_superior_alpha = np.zeros(resolution, dtype=np.float32)
+        # Track superior layer intensities for alpha suppression
+        # We need the actual RGB/subchannel intensity, not just binary alpha
+        all_layer_results = {}
 
-        # Process layers from HIGHEST to LOWEST priority to build superior alpha
-        # Then process again from LOWEST to HIGHEST to apply cookie-cutting
-        alpha_masks = {}
-        for layer in sorted(sorted_layers, key=lambda l: l.priority, reverse=True):
+        # First pass: Generate all layer masks
+        for layer in sorted_layers:
             if not layer.enabled:
                 continue
 
@@ -221,44 +220,66 @@ class IntensityLayerMaskGenerator:
                 project_seed
             )
 
-            # Extract and store alpha mask
-            alpha_key = f"{layer.name}_alpha"
-            if alpha_key in layer_masks:
-                alpha_masks[layer.name] = layer_masks[alpha_key]
+            # Store for later use
+            all_layer_results[layer.name] = layer_masks
 
-        # Now process layers from LOWEST to HIGHEST, applying cookie-cutting
+        # Second pass: Apply alpha suppression using actual superior layer intensities
         for layer in sorted_layers:
             if not layer.enabled:
                 continue
 
-            # Calculate superior alpha (all layers with priority > current)
+            # Get this layer's pre-generated masks
+            layer_masks = all_layer_results[layer.name].copy()
+
+            # Calculate maximum alpha from all higher-priority layers
+            # We use the alpha channel (visibility), not RGB intensity (species color)
             superior_alpha = np.zeros(resolution, dtype=np.float32)
+
             for other_layer in sorted_layers:
                 if other_layer.enabled and other_layer.priority > layer.priority:
-                    if other_layer.name in alpha_masks:
-                        superior_alpha = np.maximum(superior_alpha, alpha_masks[other_layer.name])
+                    if other_layer.name in all_layer_results:
+                        other_masks = all_layer_results[other_layer.name]
 
-            # Regenerate this layer's masks (with alpha already computed)
-            layer_masks = self.generate_layer_masks(
-                layer,
-                spline_sets,
-                splines,
-                project_seed
-            )
+                        # Get the alpha channel from this superior layer
+                        # RGBA format stores alpha in channel 3
+                        if f"{other_layer.name}_RGBA" in other_masks:
+                            # Use alpha channel (channel 3)
+                            rgba = other_masks[f"{other_layer.name}_RGBA"]
+                            if rgba.dtype == np.uint8:
+                                rgba = rgba.astype(np.float32) / 255.0
+                            layer_alpha = rgba[:, :, 3]  # Alpha is channel 3
+                            superior_alpha = np.maximum(superior_alpha, layer_alpha)
+                        elif f"{other_layer.name}_alpha" in other_masks:
+                            # Use stored alpha field (binarize it: >0 = 1, else 0)
+                            raw_alpha = other_masks[f"{other_layer.name}_alpha"]
+                            binary_alpha = (raw_alpha > 0).astype(np.float32)
+                            superior_alpha = np.maximum(superior_alpha, binary_alpha)
 
-            # Apply cookie-cutting to subchannels
+            # Apply alpha suppression to subchannels
+            # Subtract the superior alpha from each subchannel
             for key in list(layer_masks.keys()):
-                if "_subchannel_" in key or "_RGB" in key:
-                    # Apply superior alpha mask (cookie-cut)
-                    if layer_masks[key].ndim == 2:  # Grayscale subchannel
-                        layer_masks[key] = np.where(superior_alpha > 0, 0.0, layer_masks[key])
+                if "_subchannel_" in key or "_RGB" in key or "_RGBA" in key:
+                    if key.endswith("_RGBA") and layer_masks[key].ndim == 3:
+                        # RGBA: suppress RGB channels based on superior alpha, leave alpha alone
+                        rgba = layer_masks[key]
+                        if rgba.dtype == np.uint8:
+                            rgba = rgba.astype(np.float32) / 255.0
+
+                        for c in range(3):  # Only RGB, not A
+                            rgba[:, :, c] = np.clip(rgba[:, :, c] - superior_alpha, 0.0, 1.0)
+
+                        # Convert back to uint8
+                        layer_masks[key] = (rgba * 255).astype(np.uint8)
+
+                    elif layer_masks[key].ndim == 2:  # Grayscale subchannel
+                        layer_masks[key] = np.clip(layer_masks[key] - superior_alpha, 0.0, 1.0)
+
                     elif layer_masks[key].ndim == 3:  # RGB composite
-                        # Apply to each channel
                         for c in range(3):
-                            layer_masks[key][:, :, c] = np.where(
-                                superior_alpha > 0,
-                                0,
-                                layer_masks[key][:, :, c]
+                            layer_masks[key][:, :, c] = np.clip(
+                                layer_masks[key][:, :, c] - superior_alpha,
+                                0.0,
+                                1.0
                             )
 
             # Merge into all_masks

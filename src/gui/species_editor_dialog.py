@@ -99,7 +99,7 @@ class SpeciesEditorDialog(QDialog):
         spawn_layout = QFormLayout(spawn_group)
 
         self.density_spin = QDoubleSpinBox()
-        self.density_spin.setRange(0.0, 2.0)
+        self.density_spin.setRange(0.0, 30.0)
         self.density_spin.setSingleStep(0.1)
         self.density_spin.setDecimals(2)
         self.density_spin.setSuffix(" per 100m²")

@@ -141,23 +141,37 @@ void URedAtlasFoliageComponent::RegenerateFoliage()
 	}
 
 	// Step 3: Resolve species assignments for each mask layer
-	for (URedAtlasMaskLayer* Layer : MaskLayers)
+	UE_LOG(LogTemp, Log, TEXT("[Red Atlas] === Beginning Species Assignment Resolution ==="));
+	UE_LOG(LogTemp, Log, TEXT("[Red Atlas] Total MaskLayers: %d"), MaskLayers.Num());
+
+	for (int32 LayerIdx = 0; LayerIdx < MaskLayers.Num(); ++LayerIdx)
 	{
+		URedAtlasMaskLayer* Layer = MaskLayers[LayerIdx];
+
 		if (!Layer)
 		{
+			UE_LOG(LogTemp, Warning, TEXT("[Red Atlas] Layer %d is NULL, skipping"), LayerIdx);
 			continue;
 		}
+
+		UE_LOG(LogTemp, Log, TEXT("[Red Atlas] Processing Layer %d: '%s'"), LayerIdx, *Layer->LayerName);
+		UE_LOG(LogTemp, Log, TEXT("[Red Atlas]   - bEnabled: %s"), Layer->bEnabled ? TEXT("TRUE") : TEXT("FALSE"));
+		UE_LOG(LogTemp, Log, TEXT("[Red Atlas]   - MaskTexture: %s"), Layer->MaskTexture ? *Layer->MaskTexture->GetName() : TEXT("NULL"));
+		UE_LOG(LogTemp, Log, TEXT("[Red Atlas]   - SpeciesAssignments: %d"), Layer->SpeciesAssignments.Num());
+		UE_LOG(LogTemp, Log, TEXT("[Red Atlas]   - Existing FoliageTypes: %d"), Layer->FoliageTypes.Num());
 
 		// If layer has species assignments (JSON workflow), resolve them to FoliageTypes
 		if (Layer->SpeciesAssignments.Num() > 0 && JSONSpecies.Num() > 0 && SpeciesMeshMap)
 		{
+			UE_LOG(LogTemp, Log, TEXT("[Red Atlas]   - Attempting to resolve species from JSON (JSONSpecies=%d, SpeciesMeshMap=%s)"),
+				JSONSpecies.Num(), SpeciesMeshMap ? TEXT("Valid") : TEXT("NULL"));
 			// Extract species names and density multipliers
 			TArray<FString> SpeciesNames;
 			TArray<float> DensityMultipliers;
 			for (const FRedAtlasSpeciesAssignment& Assignment : Layer->SpeciesAssignments)
 			{
 				SpeciesNames.Add(Assignment.SpeciesName);
-				DensityMultipliers.Add(Assignment.DensityMultiplier);
+				DensityMultipliers.Add(1.0f); // DEPRECATED: DensityMultiplier removed, MinimumDistance now controls density
 			}
 
 			// Create foliage types from JSON + mesh map
@@ -180,13 +194,13 @@ void URedAtlasFoliageComponent::RegenerateFoliage()
 				// Log detailed parameters for each resolved species
 				for (const FRedAtlasFoliageType& FoliageType : ResolvedFoliageTypes)
 				{
-					UE_LOG(LogTemp, Log, TEXT("  - Species: %s, BaseDensity=%.3f, DensityMult=%.2f, MinDist=%.0fcm, Scale=[%.2f-%.2f]"),
+					UE_LOG(LogTemp, Log, TEXT("  - Species: %s, MinDist=%.0fcm, Scale=[%.2f-%.2f], Rotation=[%.0f-%.0f]"),
 						FoliageType.Mesh ? *FoliageType.Mesh->GetName() : TEXT("NULL"),
-						FoliageType.BaseDensity,
-						FoliageType.DensityMultiplier,
 						FoliageType.MinimumDistance,
 						FoliageType.ScaleRange.Min,
-						FoliageType.ScaleRange.Max);
+						FoliageType.ScaleRange.Max,
+						FoliageType.RotationRange.Min,
+						FoliageType.RotationRange.Max);
 				}
 
 				// Warn if some species failed to resolve
@@ -266,15 +280,10 @@ URedAtlasMaskLayer* URedAtlasFoliageComponent::AddMaskLayer(const FString& Name,
 	URedAtlasMaskLayer* NewLayer = NewObject<URedAtlasMaskLayer>(this);
 	NewLayer->LayerName = Name;
 	NewLayer->MaskTexture = Mask;
-	NewLayer->Priority = Priority;
 
+	// Note: Priority parameter ignored - array order determines priority
+	// Add layer to end of array (highest priority position)
 	MaskLayers.Add(NewLayer);
-
-	// Sort by priority (highest first)
-	MaskLayers.Sort([](const URedAtlasMaskLayer& A, const URedAtlasMaskLayer& B)
-	{
-		return A.Priority > B.Priority;
-	});
 
 	return NewLayer;
 }
@@ -713,8 +722,6 @@ void URedAtlasFoliageComponent::ExportParametersToLog()
 		JSONOutput += FString::Printf(TEXT("  \"%s\": {\n"), *SpeciesName);
 		JSONOutput += FString::Printf(TEXT("    \"name\": \"%s\",\n"), *SpeciesName);
 		JSONOutput += FString::Printf(TEXT("    \"display_name\": \"%s\",\n"), *SpeciesName.Replace(TEXT("_"), TEXT(" ")));
-		JSONOutput += FString::Printf(TEXT("    \"base_density\": %.3f,\n"), FoliageType.BaseDensity);
-		JSONOutput += FString::Printf(TEXT("    \"density_std_dev\": %.3f,\n"), FoliageType.DensityStdDev);
 		JSONOutput += FString::Printf(TEXT("    \"minimum_distance\": %.1f,\n"), FoliageType.MinimumDistance);
 		JSONOutput += FString::Printf(TEXT("    \"scale_min\": %.2f,\n"), FoliageType.ScaleRange.Min);
 		JSONOutput += FString::Printf(TEXT("    \"scale_max\": %.2f,\n"), FoliageType.ScaleRange.Max);
@@ -786,8 +793,6 @@ void URedAtlasFoliageComponent::ExportParametersToFile(const FString& FilePath)
 		JSONOutput += FString::Printf(TEXT("  \"%s\": {\n"), *SpeciesName);
 		JSONOutput += FString::Printf(TEXT("    \"name\": \"%s\",\n"), *SpeciesName);
 		JSONOutput += FString::Printf(TEXT("    \"display_name\": \"%s\",\n"), *SpeciesName.Replace(TEXT("_"), TEXT(" ")));
-		JSONOutput += FString::Printf(TEXT("    \"base_density\": %.3f,\n"), FoliageType.BaseDensity);
-		JSONOutput += FString::Printf(TEXT("    \"density_std_dev\": %.3f,\n"), FoliageType.DensityStdDev);
 		JSONOutput += FString::Printf(TEXT("    \"minimum_distance\": %.1f,\n"), FoliageType.MinimumDistance);
 		JSONOutput += FString::Printf(TEXT("    \"scale_min\": %.2f,\n"), FoliageType.ScaleRange.Min);
 		JSONOutput += FString::Printf(TEXT("    \"scale_max\": %.2f,\n"), FoliageType.ScaleRange.Max);

@@ -90,9 +90,13 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Red Atlas|Generation")
 	int32 RandomSeed = 12345;
 
-	/** Size of grid cells for foliage spawning (smaller = more accurate, slower) */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Red Atlas|Generation", meta = (ClampMin = "10.0", ClampMax = "500.0"))
-	float GridCellSize = 100.0f;
+	/** Number of random spawn attempts per grid cell (higher = denser, slower. Tune based on MinimumDistance) */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Red Atlas|Generation", meta = (ClampMin = "10", ClampMax = "10000", UIMin = "100", UIMax = "5000"))
+	int32 TestsPerCell = 1000;
+
+	/** Size of grid cells for spatial partitioning (cm). Smaller = better min-distance checks, more cells to iterate */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Red Atlas|Generation", meta = (ClampMin = "100.0", ClampMax = "10000.0"))
+	float GridCellSize = 1000.0f;
 
 	/** Whether to automatically regenerate when parameters change in editor */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Red Atlas|Generation")

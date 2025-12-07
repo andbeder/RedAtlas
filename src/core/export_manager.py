@@ -24,6 +24,7 @@ class ExportManager:
         """Export all masks to PNG files.
 
         NEW (Phase 2.2): Also exports foliage_manifest.json with species assignments.
+        NEW (December 2025): Applies alpha suppression - higher-priority layers suppress lower-priority layers.
 
         Args:
             project: Project being exported
@@ -44,8 +45,11 @@ class ExportManager:
 
             exported_files = []
 
+            # Apply alpha suppression to masks based on layer priority
+            suppressed_masks = ExportManager._apply_alpha_suppression(masks, project.rules)
+
             # Export each mask
-            for mask_name, mask_data in masks.items():
+            for mask_name, mask_data in suppressed_masks.items():
                 if mask_data is None:
                     continue
 
@@ -104,6 +108,94 @@ class ExportManager:
 
         except Exception as e:
             raise IOError(f"Failed to export masks: {str(e)}")
+
+    @staticmethod
+    def _apply_alpha_suppression(masks: Dict[str, np.ndarray], rules) -> Dict[str, np.ndarray]:
+        """Apply alpha suppression where higher-priority layers suppress lower-priority layers.
+
+        For each layer, subtract the alpha values from all higher-priority (superior) layers.
+        Example: If Trees has priority 2 and Flowers has priority 1, then:
+            Flowers_alpha_suppressed = Flowers_alpha - Trees_alpha (clamped to 0-1)
+
+        This ensures that where Trees has high alpha, Flowers will have low/zero alpha in export.
+
+        Args:
+            masks: Dictionary of mask name -> numpy array (grayscale or RGB)
+            rules: RuleParameters with layer priorities
+
+        Returns:
+            Dictionary of masks with alpha suppression applied
+        """
+        from models.rule_parameters import RuleParameters
+
+        suppressed_masks = {}
+
+        # Build list of all layers with their priorities
+        # Path mask has implicit priority of -1 (lowest)
+        all_layers = []
+        if "path" in masks:
+            all_layers.append(("path", -1, rules.path_mask))
+
+        for name, layer in rules.custom_masks.items():
+            if name in masks:
+                all_layers.append((name, layer.priority, layer.settings))
+
+        # Sort by priority (lowest to highest)
+        all_layers.sort(key=lambda x: x[1])
+
+        # Process each layer
+        for i, (name, priority, settings) in enumerate(all_layers):
+            if name not in masks:
+                continue
+
+            mask = masks[name].copy()
+
+            # For each higher-priority layer, subtract its alpha from current layer
+            for j in range(i + 1, len(all_layers)):
+                superior_name, _, superior_settings = all_layers[j]
+
+                if superior_name not in masks or not superior_settings.enabled:
+                    continue
+
+                superior_mask = masks[superior_name]
+
+                # Handle both grayscale (2D) and RGB/RGBA (3D) masks
+                if mask.ndim == 2:
+                    # Grayscale: direct subtraction
+                    # Formula: current_alpha = current_alpha - superior_alpha
+                    mask = mask - superior_mask
+                elif mask.ndim == 3 and mask.shape[2] == 4:
+                    # RGBA: suppress alpha channel only
+                    if superior_mask.ndim == 2:
+                        # Superior is grayscale, subtract from alpha channel
+                        mask[:, :, 3] = mask[:, :, 3] - superior_mask
+                    elif superior_mask.ndim == 3 and superior_mask.shape[2] == 4:
+                        # Superior is RGBA, use its alpha channel
+                        mask[:, :, 3] = mask[:, :, 3] - superior_mask[:, :, 3]
+                    else:
+                        # Superior is RGB, use max of RGB as alpha proxy
+                        mask[:, :, 3] = mask[:, :, 3] - np.max(superior_mask, axis=2)
+                elif mask.ndim == 3 and mask.shape[2] == 3:
+                    # RGB: suppress all channels equally
+                    if superior_mask.ndim == 2:
+                        # Superior is grayscale
+                        for c in range(3):
+                            mask[:, :, c] = mask[:, :, c] - superior_mask
+                    elif superior_mask.ndim == 3:
+                        # Superior is RGB/RGBA
+                        superior_intensity = np.max(superior_mask[:, :, :3], axis=2)
+                        for c in range(3):
+                            mask[:, :, c] = mask[:, :, c] - superior_intensity
+
+            # Clamp to valid range [0, 1]
+            suppressed_masks[name] = np.clip(mask, 0.0, 1.0).astype(np.float32)
+
+        # Copy over any masks that weren't in the layer hierarchy (composites, biomes, etc.)
+        for name, mask in masks.items():
+            if name not in suppressed_masks:
+                suppressed_masks[name] = mask
+
+        return suppressed_masks
 
     @staticmethod
     def save_mask_png(mask: np.ndarray, file_path: Path, bit_depth: int = 8):

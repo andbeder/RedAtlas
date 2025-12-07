@@ -1,0 +1,132 @@
+{
+  "project_name": "Untitled Project",
+  "version": "3.0",
+  "noise_seed": 0,
+  "hydrology_mask_path": null,
+  "biome_zones": {
+    "zones": {}
+  },
+  "spline_sets": [
+    {
+      "id": "68c884d0-cf72-4a2e-ad24-590feb516cdc",
+      "name": "Path",
+      "spline_ids": [
+        "88e32f47-35c5-4b35-b27a-a007bcedfde2"
+      ],
+      "color": [
+        255,
+        255,
+        0
+      ]
+    }
+  ],
+  "intensity_layers": [
+    {
+      "id": "c8a464a2-6750-4795-8ede-d21389a86020",
+      "name": "Test",
+      "priority": 0,
+      "alpha_source": {
+        "type": "distance_from_path",
+        "spline_set_id": "68c884d0-cf72-4a2e-ad24-590feb516cdc",
+        "water_mask_path": "",
+        "min_value": 0.0,
+        "max_value": 200.0,
+        "invert": false
+      },
+      "alpha_noise_layers": [
+        {
+          "frequency": 100.0,
+          "strength": 0.5,
+          "seed_offset": 3604
+        }
+      ],
+      "source": {
+        "type": "altitude",
+        "spline_set_id": null,
+        "water_mask_path": null,
+        "min_value": 0.0,
+        "max_value": 65535.0,
+        "invert": false
+      },
+      "noise_layers": [],
+      "blur_amount": 1.0,
+      "enabled": true,
+      "subchannels": [
+        {
+          "name": "Subchannel 1",
+          "color": [
+            255,
+            0,
+            0
+          ],
+          "species_assignments": [
+            {
+              "species_name": "oak_tree",
+              "density_multiplier": 1.0,
+              "weight": 1.0
+            }
+          ]
+        }
+      ],
+      "subchannel_thresholds": []
+    }
+  ],
+  "created_at": "2025-12-05T14:31:28.540554",
+  "modified_at": "2025-12-06T11:24:12.366129",
+  "splines": [
+    {
+      "id": "88e32f47-35c5-4b35-b27a-a007bcedfde2",
+      "closed": false,
+      "interpolation_type": "catmull-rom",
+      "visible": true,
+      "points": [
+        {
+          "x": 196.91647150663545,
+          "y": 249.69008587041372
+        },
+        {
+          "x": 370.9906323185012,
+          "y": 307.1896955503513
+        },
+        {
+          "x": 548.2154566744731,
+          "y": 440.3052302888368
+        },
+        {
+          "x": 684.4816549570647,
+          "y": 649.8243559718969
+        },
+        {
+          "x": 714.4129586260734,
+          "y": 804.2068696330991
+        }
+      ]
+    }
+  ],
+  "rules": {
+    "path_width_px": 8.0,
+    "falloff_curve": "smoothstep",
+    "path_mask": {
+      "enabled": true,
+      "invert": false,
+      "strength": 1.0,
+      "noise_layers": [],
+      "blur_amount": 1.0,
+      "noise_enabled": false,
+      "noise_frequency": 100.0,
+      "noise_scale": 0.0
+    },
+    "custom_masks": {}
+  },
+  "ui_state": {
+    "viewport_zoom": 1.0,
+    "viewport_center_x": 0.0,
+    "viewport_center_y": 0.0
+  },
+  "heightmap": {
+    "file_path": "C:\\Users\\andbe\\Documents\\Gaea\\Builds\\Terrain 2\\003\\H_Rivers_Out.png",
+    "width": 1009,
+    "height": 1009
+  },
+  "file_path": "C:\\Users\\andbe\\git\\red-atlas\\FoliageTest.json"
+}

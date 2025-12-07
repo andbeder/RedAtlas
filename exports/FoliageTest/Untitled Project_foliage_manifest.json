@@ -1,0 +1,44 @@
+{
+  "version": "2.3",
+  "project_name": "Untitled Project",
+  "layers": [
+    {
+      "name": "Test",
+      "mask_file": "Untitled Project_Mask_Test_rgba.png",
+      "sub_layers": [
+        {
+          "name": "Subchannel 1",
+          "channel": "R",
+          "species": [
+            {
+              "name": "oak_tree",
+              "density_multiplier": 1.0,
+              "weight": 1.0
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "species_library": {
+    "oak_tree": {
+      "name": "oak_tree",
+      "display_name": "Oak Tree",
+      "description": "Large deciduous tree for temperate forests",
+      "mesh_assets": [
+        "/All/Game/Meshes/Objects/OakTree/OakTree"
+      ],
+      "base_density": 0.01,
+      "density_std_dev": 0.01,
+      "minimum_distance": 2000.0,
+      "scale_min": 0.9,
+      "scale_max": 1.1,
+      "rotation_min": 0.0,
+      "rotation_max": 360.0,
+      "surface_alignment": 0.05,
+      "cast_shadows": true,
+      "cull_distance": 0.0
+    }
+  },
+  "biome_zones": []
+}

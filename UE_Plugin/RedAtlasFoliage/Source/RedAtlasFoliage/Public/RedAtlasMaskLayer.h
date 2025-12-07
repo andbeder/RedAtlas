@@ -27,29 +27,32 @@ struct REDATLASFOLIAGE_API FRedAtlasSpeciesAssignment
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Species")
 	TObjectPtr<URedAtlasSpeciesData> SpeciesData;
 
-	/** Weight for random selection (0.0-1.0, higher = more likely) */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Species", meta = (ClampMin = "0.0", ClampMax = "1.0"))
-	float Weight = 1.0f;
+	/** RGBA channel index for probabilistic selection (0=R, 1=G, 2=B, 3=A) */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Species", meta = (ClampMin = "0", ClampMax = "3"))
+	int32 ChannelIndex = 0;
 
-	/** Density multiplier (overrides species base density) */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Species", meta = (ClampMin = "0.0", ClampMax = "2.0"))
-	float DensityMultiplier = 1.0f;
+	/** DEPRECATED: Weight replaced by channel intensity-based probabilistic selection */
+	UPROPERTY(meta = (DeprecatedProperty, DeprecationMessage = "Use ChannelIndex - probability determined by channel intensity"))
+	float Weight_DEPRECATED = 1.0f;
+
+	/** DEPRECATED: Use MinimumDistance to control density (closer spacing = higher density) */
+	UPROPERTY(meta = (DeprecatedProperty, DeprecationMessage = "Use MinimumDistance to control density instead"))
+	float DensityMultiplier_DEPRECATED = 1.0f;
 
 	FRedAtlasSpeciesAssignment()
-		: Weight(1.0f)
-		, DensityMultiplier(1.0f)
+		: ChannelIndex(0)
 	{}
 
-	FRedAtlasSpeciesAssignment(const FString& InSpeciesName, float InWeight = 1.0f, float InDensityMultiplier = 1.0f)
+	FRedAtlasSpeciesAssignment(const FString& InSpeciesName, int32 InChannelIndex = 0)
 		: SpeciesName(InSpeciesName)
-		, Weight(InWeight)
-		, DensityMultiplier(InDensityMultiplier)
+		, ChannelIndex(InChannelIndex)
 	{}
 };
 
 /**
- * Represents a single mask layer with priority, texture, foliage assignments, and landscape material settings.
- * Higher priority layers override lower priority layers (inverted hierarchy).
+ * Represents a single mask layer with texture, foliage assignments, and landscape material settings.
+ * Priority is determined by array order: later layers in MaskLayers array override earlier layers.
+ * Example: MaskLayers[0] = Flowers, MaskLayers[1] = Trees → Trees will suppress Flowers where both are active.
  */
 UCLASS(BlueprintType, EditInlineNew)
 class REDATLASFOLIAGE_API URedAtlasMaskLayer : public UObject
@@ -66,10 +69,6 @@ public:
 	/** Display name of this mask layer */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Mask")
 	FString LayerName;
-
-	/** Priority of this layer - higher values override lower values (inverted hierarchy) */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Mask", meta = (ClampMin = "0", ClampMax = "100"))
-	int32 Priority = 0;
 
 	/** Grayscale mask texture (0-1 intensity) */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Mask")

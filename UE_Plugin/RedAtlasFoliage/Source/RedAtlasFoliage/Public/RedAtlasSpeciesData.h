@@ -60,16 +60,16 @@ public:
 	// Density Configuration (from Red Atlas)
 	// ========================================
 
-	/** Base density in instances per 100 square meters (matches Red Atlas base_density) */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Density", meta = (ClampMin = "0.0", ClampMax = "2.0", UIMin = "0.0", UIMax = "2.0"))
-	float BaseDensity = 0.5f;
+	/** DEPRECATED: Use MinimumDistance to control density (closer spacing = higher density) */
+	UPROPERTY(meta = (DeprecatedProperty, DeprecationMessage = "Use MinimumDistance to control density instead"))
+	float BaseDensity_DEPRECATED = 0.5f;
 
-	/** Standard deviation for Gaussian density distribution */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Density", meta = (ClampMin = "0.0", ClampMax = "1.0", UIMin = "0.0", UIMax = "1.0"))
-	float DensityStdDev = 0.1f;
+	/** DEPRECATED: Use MinimumDistance to control density (closer spacing = higher density) */
+	UPROPERTY(meta = (DeprecatedProperty, DeprecationMessage = "Use MinimumDistance to control density instead"))
+	float DensityStdDev_DEPRECATED = 0.1f;
 
-	/** Minimum distance between instances in cm (matches Red Atlas minimum_distance) */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Density", meta = (ClampMin = "0.0", ClampMax = "2000.0", UIMin = "0.0", UIMax = "2000.0"))
+	/** Minimum distance between instances in cm (PRIMARY DENSITY CONTROL - smaller = denser, larger = sparser) */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Density", meta = (ClampMin = "1.0", ClampMax = "5000.0", UIMin = "10.0", UIMax = "1000.0"))
 	float MinimumDistance = 200.0f;
 
 	// ========================================

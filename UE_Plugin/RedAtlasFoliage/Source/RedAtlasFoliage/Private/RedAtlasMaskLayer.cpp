@@ -5,7 +5,6 @@
 URedAtlasMaskLayer::URedAtlasMaskLayer()
 {
 	LayerName = TEXT("Untitled Layer");
-	Priority = 0;
 	bEnabled = true;
 	IntensityThreshold = 0.0f;
 	bPaintLandscapeMaterial = false;
